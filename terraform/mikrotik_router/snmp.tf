@@ -24,5 +24,5 @@ resource "routeros_snmp_community" "private" {
   security                = "private"
   write_access            = true
 
-  addresses = ["192.168.30.1"]
+  addresses = ["192.168.30.1/32"]
 }

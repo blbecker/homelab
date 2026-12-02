@@ -49,6 +49,10 @@ resource "routeros_ip_dhcp_server" "servers" {
   address_pool = each.value.name
   lease_time   = try(each.value.dhcp_lease_time, "8h")
   disabled     = false
+
+  # RouterOS 7.21+ requires at least one identifier. Provider v1.99.1 sends an
+  # empty value when this is omitted, which RouterOS rejects on apply.
+  dynamic_lease_identifiers = "client-mac,client-id"
 }
 
 resource "routeros_interface_bridge_port" "mgmt_port" {

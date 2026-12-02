@@ -94,12 +94,12 @@ locals {
       remote_address = "192.168.50.100/32"
     }
     "benjamin-laptop" = {
-      public_key = "L7F4UH2qIvFo7oLQK0g8ZXQrmA3kqzlo2KatYYIuXTg="
+      public_key     = "2R9gaSE61Yej0l+nS4UgwDaZkhL9VGbt/r2YXMATeG0="
       remote_address = "192.168.50.101/32"
     }
     "benjamin-thor" = {
-      public_key = "yCO5CRQj3ZKB48/XU7M0zPLnpDsJlOTLbnHMmxlVN0E="
-      remote_address = "192.168.50.102"
+      public_key     = "yCO5CRQj3ZKB48/XU7M0zPLnpDsJlOTLbnHMmxlVN0E="
+      remote_address = "192.168.50.102/32"
     }
     "github" = {
       public_key     = "h7fuc0klo6BQvlWX1H3RdfC5UDv3D6o39K7LHFtesCs="
@@ -107,5 +107,20 @@ locals {
     }
   }
   omada_controller_ip = "192.168.30.10"
+}
+
+locals {
+  hubitat = {
+    ip        = "192.168.25.11"
+    router_ip = cidrhost(local.vlans["iot"].gateway_cidr, 1) # 192.168.25.1
+
+    # Networks whose clients may reach Hubitat. Deliberately excludes K8S
+    # (192.168.41.0/24) and WireGuard (192.168.50.0/24).
+    clients = {
+      main = local.vlans["lan"].cidr  # 192.168.10.0/24
+      mgmt = local.vlans["mgmt"].cidr # 192.168.30.0/24
+      lab  = local.vlans["lab"].cidr  # 192.168.40.0/24
+    }
+  }
 }
 
