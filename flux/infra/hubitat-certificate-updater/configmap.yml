@@ -5,7 +5,7 @@ metadata:
   namespace: hubitat-certificate-updater
 data:
   # --- Hub target ---------------------------------------------------------
-  HUB_BASE_URL: "https://192.168.25.11"
+  HUB_BASE_URL: "https://hubitat.tartarus.us"
   HUB_TLS_SERVER_NAME: "hubitat.tartarus.us"
 
   # --- Certificate input (defaults, explicit for clarity) -----------------
