@@ -1,0 +1,18 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hubitat-certificate-updater
+  namespace: flux-system
+spec:
+  interval: 15m
+  path: flux/infra/hubitat-certificate-updater
+  prune: true
+  timeout: 2m
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: reflector
+    - name: letsencrypt-wildcard
+    - name: my-secrets

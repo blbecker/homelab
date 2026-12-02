@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hubitat-certificate-updater-config
+  namespace: hubitat-certificate-updater
+data:
+  # --- Hub target ---------------------------------------------------------
+  HUB_BASE_URL: "https://192.168.25.11"
+  HUB_TLS_SERVER_NAME: "hubitat.tartarus.us"
+
+  # --- Certificate input (defaults, explicit for clarity) -----------------
+  TLS_CERT_FILE: "/tls/tls.crt"
+  TLS_KEY_FILE: "/tls/tls.key"
+
+  # --- Hub connection / TLS ----------------------------------------------
+  HUB_INSECURE_SKIP_VERIFY: "true"
+  ALLOW_SAN_MISMATCH: "false"
+  STRICT_CHAIN: "false"
+  VERIFY_TRUST_CHAIN: "true"
+
+  # --- Behavior -----------------------------------------------------------
+  SKIP_IF_MATCH: "true"
+  HUB_SAVE_API: "auto"
+  SSL_ENABLE_MODE: "auto"
+  MIN_CERT_VALIDITY: "168h"
+
+  # --- Timeouts -----------------------------------------------------------
+  HTTP_TIMEOUT: "30s"
+  REBOOT_TIMEOUT: "5m"
+  VERIFY_TIMEOUT: "2m"
+  POLL_INTERVAL: "5s"
+  VERIFY_POLL_INTERVAL: "3s"
+  REBOOT_DELAY: "2s"
+  TOTAL_TIMEOUT: "10m"
+
+  # --- Logging ------------------------------------------------------------
+  LOG_LEVEL: "info"
+  LOG_FORMAT: "json"
