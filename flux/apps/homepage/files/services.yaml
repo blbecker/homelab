@@ -134,7 +134,7 @@
   - Calendar:
       widget:
         type: calendar 
-        firstDatInWeek: sunday 
+        firstDayInWeek: sunday 
         view: monthly 
         maxEvents: 10 
         timezone: America/Puerto_Rico
