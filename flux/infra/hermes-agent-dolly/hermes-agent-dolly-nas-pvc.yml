@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hermes-agent-dolly-nas
+  namespace: hermes-agent-dolly
+  annotations:
+    # QNAP export path, relative to the array root. Nested <app>/<purpose> keeps it browsable.
+    nfs.io/storage-path: "hermes-agent-dolly/nas"
+spec:
+  storageClassName: qnap-fixed-name-nfs-client
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      # Nominal only — the qnap provisioner binds by annotation path, not by size.
+      storage: 5Gi

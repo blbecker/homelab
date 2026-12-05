@@ -1,0 +1,72 @@
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: inject-hermes-nas-volume
+spec:
+  evaluation:
+    admission:
+      enabled: true
+
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["statefulsets"]
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            - hermes-agent
+            - hermes-agent-dolly
+
+  # The hermes-operator materializes the StatefulSet from the HermesAgent CR and owns its
+  # spec, so the extra volume cannot be declared in git against the workload itself. This
+  # policy adds the QNAP-backed claim to the hermes-agent container at /opt/data/nas on
+  # every create/update, which also re-asserts it if the operator reconciles the volume away.
+  #
+  # Volumes and volumeMounts are emitted as complete lists (existing entries preserved,
+  # "nas" replaced by name) so the patch is correct under both merge and replace semantics
+  # and is idempotent on repeated UPDATE events.
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >
+          Object{
+            spec: Object.spec{
+              template: Object.spec.template{
+                spec: Object.spec.template.spec{
+                  volumes:
+                    object.spec.template.spec.volumes.filter(v, v.name != 'nas') +
+                    [
+                      Object.spec.template.spec.volumes{
+                        name: 'nas',
+                        persistentVolumeClaim: Object.spec.template.spec.volumes{
+                          claimName:
+                            object.metadata.namespace == 'hermes-agent' ?
+                            'hermes-agent-nas' :
+                            'hermes-agent-dolly-nas'
+                        }
+                      }
+                    ],
+                  containers:
+                    object.spec.template.spec.containers.map(c,
+                      c.name != 'hermes-agent' ?
+                      c :
+                      Object.spec.template.spec.containers{
+                        name: c.name,
+                        volumeMounts:
+                          (has(c.volumeMounts) ? c.volumeMounts : []).filter(m, m.name != 'nas') +
+                          [
+                            Object.spec.template.spec.containers{
+                              name: 'nas',
+                              mountPath: '/opt/data/nas'
+                            }
+                          ]
+                      }
+                    )
+                }
+              }
+            }
+          }
