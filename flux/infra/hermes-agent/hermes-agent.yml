@@ -83,6 +83,10 @@ spec:
             url: "https://letsfg.co/mcp"
             auth: oauth
             connect_timeout: 60
+          n8n:
+            url: https://n8n.tartarus.us/mcp-server/http
+            auth: oauth 
+            connect_timeout: 60
           osm: # jagan-shanmugam/open-streetmap-mcp: geocode, POI, routing, parking/EV lookups (12 tools)
             # public Nominatim/OSRM/Overpass endpoints only, no API key; stdio via uvx
             # pinned to 0.1.1 and mcp<2 (upstream allows mcp>=1.3.0, which resolves mcp 2.x and crashes on FastMCP)
