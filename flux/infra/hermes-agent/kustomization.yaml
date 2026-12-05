@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: hermes-agent
 resources:
   - hermes-agent-config.yml
+  - hermes-agent-nas-pvc.yml
   - hermes-agent.yml
   - httproute.yml
   - openviking
