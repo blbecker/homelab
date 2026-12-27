@@ -5,18 +5,14 @@ metadata:
 spec:
   hermes:
     image: ghcr.io/blbecker/hermes-agent:0.0.31@sha256:2197be7ef58a865a0401bf92bf9fcd07c04592b53c33715b6a0f05e0887b0a75 # same build metis runs (1.1.1 base)
-    packages:
-      pip:
-        install: # only what the base venv does NOT ship; the google stack comes from upstream's [google] extra
-          - numpy==2.5.4
-          - scipy==1.18.1
-          - matplotlib==3.11.2
-          - librosa==1.0.0
-          - soundfile==0.14.0
-          - audioread==3.1.0
-          - pydub==0.25.1
-          - numba # was 0.68.1
-          - scikit-learn==1.9.1
+    # No pip list on purpose: the operator installs it into
+    # $HERMES_HOME/.python-packages, but nothing on this image puts that
+    # directory on an import path — /opt/hermes/libexec/hermes unsets
+    # PYTHONPATH and re-exports only the repo + sealed venv, discarding both
+    # the operator's value and any image ENV. So a declared package is
+    # installed and imported by nobody (the whole list was dead weight).
+    # Dolly's Python deps belong in `hermes pm environment <name>` side
+    # environments on this PVC; metis dropped the same list in homelab #492.
     skills: # optional; omit if no skills are needed
       - identifier: official/finance/stocks # required; skill path or HTTP(S) URL to a SKILL.md
         category: finance # optional; category folder to install into
