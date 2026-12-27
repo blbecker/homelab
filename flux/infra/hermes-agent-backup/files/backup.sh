@@ -75,6 +75,13 @@ import sys, zipfile
 path = sys.argv[1]
 try:
     with zipfile.ZipFile(path) as zf:
+        # testzip() inflates every member and checks its CRC — a full decompression pass,
+        # not a metadata read. It streams into a small buffer, so it writes nothing to disk
+        # and needs no extra space; the cost is CPU and a re-read of the file it just wrote.
+        # Measured on a 319 MB / 58k-member archive (983 MB of content): 5.9 s, against 178 s
+        # to create it. Worth paying — this is the last point at which the bytes are checked
+        # before the NAS copy becomes the only copy. zf.namelist() alone takes 0.3 s but only
+        # proves the central directory parses, not that any member's data survived the write.
         bad = zf.testzip()
         if bad is not None:
             sys.exit(f"corrupt member: {bad}")
