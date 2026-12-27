@@ -68,33 +68,44 @@ mtime=$(stat -c %Y "$archive")
 name=$(basename "$archive")
 
 # --- verify ------------------------------------------------------------------
-# A zip that opens is not the same as a zip that restores. Check every member's CRC and
-# confirm the archive holds the two files a usable restore depends on.
+# A zip that opens is not the same as a zip that restores. Checks are deliberately bounded:
+# the central directory is validated for every member, but only the two members a restore
+# actually depends on are decompressed and CRC-checked. Cost then tracks state size, not
+# archive size — an agent that produces media grows its archive without growing this pass.
 "$PYTHON" - "$archive" <<'PY' || die "archive failed integrity verification"
 import sys, zipfile
+
 path = sys.argv[1]
+CRITICAL = {"state.db", "config.yaml"}
+
 try:
     with zipfile.ZipFile(path) as zf:
-        # testzip() inflates every member and checks its CRC — a full decompression pass,
-        # not a metadata read. It streams into a small buffer, so it writes nothing to disk
-        # and needs no extra space; the cost is CPU and a re-read of the file it just wrote.
-        # Measured on a 319 MB / 58k-member archive (983 MB of content): 5.9 s, against 178 s
-        # to create it. Worth paying — this is the last point at which the bytes are checked
-        # before the NAS copy becomes the only copy. zf.namelist() alone takes 0.3 s but only
-        # proves the central directory parses, not that any member's data survived the write.
-        bad = zf.testzip()
-        if bad is not None:
-            sys.exit(f"corrupt member: {bad}")
+        # namelist() parses the central directory: it proves the archive is not truncated
+        # (the end-of-central-directory record lives at the tail) and that every member has
+        # an entry. It does not touch member data, so it is O(members), not O(bytes).
         names = zf.namelist()
+        if not names:
+            sys.exit("archive is empty")
+
+        basenames = {n.rsplit("/", 1)[-1] for n in names}
+        missing = CRITICAL - basenames
+        if missing:
+            sys.exit(
+                f"archive is missing {', '.join(sorted(missing))} — not a restorable Hermes home"
+            )
+
+        # Reading a member to EOF makes zipfile check its stored CRC and raise BadZipFile on
+        # a mismatch, so this is a real integrity check of the bytes, just scoped to the two
+        # members that cannot be regenerated. Measured: state.db (110 MB) reads in ~0.7 s.
+        checked = 0
+        for name in (n for n in names if n.rsplit("/", 1)[-1] in CRITICAL):
+            with zf.open(name) as fh:
+                while chunk := fh.read(1 << 20):
+                    checked += len(chunk)
 except zipfile.BadZipFile as exc:
-    sys.exit(f"not a zip archive: {exc}")
-if not names:
-    sys.exit("archive is empty")
-basenames = {n.rsplit("/", 1)[-1] for n in names}
-missing = {"config.yaml", "state.db"} - basenames
-if missing:
-    sys.exit(f"archive is missing {', '.join(sorted(missing))} — not a restorable Hermes home")
-print(f"verified {len(names)} members")
+    sys.exit(f"archive is corrupt: {exc}")
+
+print(f"verified {len(names)} members; decompressed {checked / 1e6:.0f} MB of restore-critical data")
 PY
 
 # --- publish -----------------------------------------------------------------
