@@ -18,14 +18,12 @@ spec:
           - "@opencode/cli"
           - "@beads/bd"   # beads issue tracker CLI (`bd`); native binary fetched by postinstall into $HERMES_HOME/.npm-packages/lib/node_modules/@beads/bd/bin
           - "agentmail-cli" # `agentmail` CLI for the email/agentmail skill; no longer baked into the image
-      pip:
-        install: # keep in sync with the sealed venv pins when bumping the image tag (PYTHONPATH shadows the venv for agent-run code); these match hermes-agent 1.1.1's [google] extra
-          - google-api-python-client==2.204.1
-          - google-auth==2.63.6
-          - google-auth-oauthlib==1.5.0
-          - google-auth-httplib2==0.4.4
-          - httplib2==0.32.1
-          - pyasn1==0.6.5
+      # No pip list on purpose: the google-workspace skill drives the `gws` binary
+      # (baked into the image), and its Python fallback needs only upstream's
+      # [google] extra, which the base venv already carries -- the image build
+      # asserts those imports. Declaring them here would just shadow the venv with
+      # copies that drift every base bump. Add entries only for packages the base
+      # does NOT ship (see the dolly CR for the audio stack).
     skills: # optional; omit if no skills are needed
       - identifier: official/finance/stocks # required; skill path or HTTP(S) URL to a SKILL.md
         category: finance # optional; category folder to install into
