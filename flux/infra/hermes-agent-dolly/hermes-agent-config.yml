@@ -2,12 +2,18 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: hermes-agent-config
-  namespace: hermes-agent
+  namespace: hermes-agent-dolly
 data:
   # write_file/patch are restricted to these prefixes (os.pathsep-separated). /nas is the
   # QNAP bulk-media mount; it is declared on the CR as an extraVolume so it stays outside
   # $HERMES_HOME and out of every backup.
   HERMES_WRITE_SAFE_ROOT: /opt/data:/nas
+  # Recreatable caches live on the `cache` emptyDir instead of the PVC. Measured before this:
+  # home/.npm/_cacache 2.3 GB + _npx 104 MB + .cache 126 MB of a 3.1 GB home walk, all of it
+  # in every archive and none of it worth restoring. Losing them on a reschedule costs a
+  # download; `npx -y` MCP servers re-resolve at boot, so they need the registry reachable.
+  npm_config_cache: /cache/npm
+  XDG_CACHE_HOME: /cache/xdg
   MATRIX_HOMESERVER: https://continuwuity.tartarus.us
   OPENVIKING_ENDPOINT: http://openviking.hermes-agent.svc.cluster.local:1933
   MATRIX_E2EE_MODE: required
