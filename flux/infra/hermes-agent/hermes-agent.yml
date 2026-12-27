@@ -18,12 +18,28 @@ spec:
           - "@opencode/cli"
           - "@beads/bd"   # beads issue tracker CLI (`bd`); native binary fetched by postinstall into $HERMES_HOME/.npm-packages/lib/node_modules/@beads/bd/bin
           - "agentmail-cli" # `agentmail` CLI for the email/agentmail skill; no longer baked into the image
-      # No pip list on purpose: the google-workspace skill drives the `gws` binary
-      # (baked into the image), and its Python fallback needs only upstream's
-      # [google] extra, which the base venv already carries -- the image build
-      # asserts those imports. Declaring them here would just shadow the venv with
-      # copies that drift every base bump. Add entries only for packages the base
-      # does NOT ship (see the dolly CR for the audio stack).
+      # No google stack here on purpose: the google-workspace skill drives the
+      # `gws` binary (baked into the image), and its Python fallback needs only
+      # upstream's [google] extra, which the base venv already carries -- the
+      # image build asserts those imports. Declaring them here would just shadow
+      # the venv with copies that drift every base bump.
+      #
+      # Everything below is a package the sealed venv does NOT ship and a skill
+      # imports in-process. Anything the `hermes pm environment documents` env
+      # already provides (pypdf, pdfplumber, pypdfium2, python-docx, python-pptx,
+      # openpyxl, reportlab) is deliberately absent, as is the audio-analysis
+      # JIT stack (librosa -> numba/llvmlite/scikit-learn), which stays on the
+      # dolly CR. Keep this list to things that fail `import <mod>` in
+      # /opt/hermes/.venv, and do not add pins beyond a floor.
+      pip:
+        install:
+          - pymupdf<2      # ocr-and-documents + pdf local extractor (`import pymupdf`); 2.x drags in pymupdf-layout/pymupdf4llm, 1.x is the ~25 MB wheel those scripts are written against
+          - pandas         # pdf/ocr scratch: table.to_pandas() from extract_pymupdf.py --tables
+          - pyfiglet       # ascii-art banners (`python -m pyfiglet`)
+          - matplotlib     # spectrograms/plots for audio-analysis-python templates and songsee
+          - soundfile      # WAV/FLAC I/O through the image's libsndfile1
+          - pydub          # MP3/AAC slicing through the image's ffmpeg
+          - mutagen        # audio metadata tags (duration, bitrate, ID3)
     skills: # optional; omit if no skills are needed
       - identifier: official/finance/stocks # required; skill path or HTTP(S) URL to a SKILL.md
         category: finance # optional; category folder to install into
