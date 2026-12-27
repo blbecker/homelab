@@ -12,7 +12,21 @@ spec:
       type: ClusterIP                # optional; ClusterIP (default) | LoadBalancer | NodePort
   hermes:
     image: ghcr.io/blbecker/hermes-agent:0.0.31
-    packages: # operator installs these via init container onto the PVC: npm -> $HERMES_HOME/.npm-packages (bin on PATH), pip -> $HERMES_HOME/.python-packages (served via PYTHONPATH)
+    # No pip list on purpose: the operator installs it into
+    # $HERMES_HOME/.python-packages, but nothing on this image puts that
+    # directory on an import path — /opt/hermes/libexec/hermes unsets
+    # PYTHONPATH and re-exports only the repo + sealed venv, discarding both
+    # the operator's PYTHONPATH and any image ENV. So a declared package is
+    # installed and imported by nobody (the whole list was dead weight).
+    # Skill Python deps belong in a per-purpose venv instead:
+    #   hermes pm environment <name> --requirement <pkg> [--requirement ...]
+    # which builds $HERMES_HOME/environments/<name>/gen-<hash>/venv on this
+    # same volume, never touches the sealed venv, and survives image bumps.
+    # The `documents` env already covers the doc/pdf skills; `media` covers
+    # matplotlib/pandas/pymupdf/soundfile/pydub/mutagen/pyfiglet.
+    # Everything the sealed venv ships must NOT be declared anywhere: a
+    # volume-resident copy can only shadow it with an equal-or-older build.
+    packages: # operator installs these via init container onto the PVC: npm -> $HERMES_HOME/.npm-packages (bin on PATH)
       npm:
         install: # bins land in $HERMES_HOME/.npm-packages/bin, which profile.d puts on PATH
           - "@opencode/cli"
@@ -23,23 +37,6 @@ spec:
       # upstream's [google] extra, which the base venv already carries -- the
       # image build asserts those imports. Declaring them here would just shadow
       # the venv with copies that drift every base bump.
-      #
-      # Everything below is a package the sealed venv does NOT ship and a skill
-      # imports in-process. Anything the `hermes pm environment documents` env
-      # already provides (pypdf, pdfplumber, pypdfium2, python-docx, python-pptx,
-      # openpyxl, reportlab) is deliberately absent, as is the audio-analysis
-      # JIT stack (librosa -> numba/llvmlite/scikit-learn), which stays on the
-      # dolly CR. Keep this list to things that fail `import <mod>` in
-      # /opt/hermes/.venv, and do not add pins beyond a floor.
-      pip:
-        install:
-          - pymupdf<2      # ocr-and-documents + pdf local extractor (`import pymupdf`); 2.x drags in pymupdf-layout/pymupdf4llm, 1.x is the ~25 MB wheel those scripts are written against
-          - pandas         # pdf/ocr scratch: table.to_pandas() from extract_pymupdf.py --tables
-          - pyfiglet       # ascii-art banners (`python -m pyfiglet`)
-          - matplotlib     # spectrograms/plots for audio-analysis-python templates and songsee
-          - soundfile      # WAV/FLAC I/O through the image's libsndfile1
-          - pydub          # MP3/AAC slicing through the image's ffmpeg
-          - mutagen        # audio metadata tags (duration, bitrate, ID3)
     skills: # optional; omit if no skills are needed
       - identifier: official/finance/stocks # required; skill path or HTTP(S) URL to a SKILL.md
         category: finance # optional; category folder to install into
