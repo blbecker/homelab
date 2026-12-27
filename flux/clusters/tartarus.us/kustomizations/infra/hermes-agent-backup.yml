@@ -1,0 +1,19 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hermes-agent-backup
+  namespace: flux-system
+spec:
+  interval: 15m
+  path: flux/infra/hermes-agent-backup
+  prune: true
+  dependsOn:
+    # The jobs mount each agent's data claim and its QNAP export by name, so both
+    # directories must have reconciled at least once first.
+    - name: hermes-agent
+    - name: hermes-agent-dolly
+  timeout: 2m0s
+  retryInterval: 2m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
