@@ -111,16 +111,16 @@ spec:
         enabled: true
         size: 15Gi # optional; defaults to 10Gi
         storageClassName: longhorn # optional; omit to use the cluster default StorageClass
-    extraVolumes: # bulk media on the QNAP array; declared here rather than injected by admission
-      - name: nas
-        persistentVolumeClaim:
-          claimName: hermes-agent-dolly-nas
-      - name: cache # recreatable package caches (npm + XDG), ~2.4 GB of the 3.1 GB home walk.
-        emptyDir: {} # Deliberately node-local: losing it costs a re-download, not data. Paths are
-                     # set by npm_config_cache / XDG_CACHE_HOME in the config ConfigMap.
-    extraVolumeMounts: # mounted OUTSIDE $HERMES_HOME on purpose: `hermes backup` walks the home
-      - name: nas       # with no device-boundary check, so a mount beneath /opt/data would be
-        mountPath: /nas # archived into every nightly backup
-      - name: cache
-        mountPath: /cache
     initChownData: true # optional; defaults to false
+  extraVolumes: # bulk media on the QNAP array + a node-local cache. Declared here rather than
+    - name: nas # injected by admission: a MutatingPolicy only runs on CREATE/UPDATE, so it could
+      persistentVolumeClaim: # not reach the existing StatefulSet without an annotate.
+        claimName: hermes-agent-dolly-nas
+    - name: cache # recreatable package caches (npm + XDG), ~2.4 GB of the 3.1 GB home walk.
+      emptyDir: {} # Deliberately node-local: losing it costs a re-download, not data. Paths are
+                   # set by npm_config_cache / XDG_CACHE_HOME in the config ConfigMap.
+  extraVolumeMounts: # both mounted OUTSIDE $HERMES_HOME on purpose: `hermes backup` walks the
+    - name: nas       # home with no device-boundary check, so a mount beneath /opt/data would be
+      mountPath: /nas # archived into every nightly backup.
+    - name: cache
+      mountPath: /cache
