@@ -86,7 +86,10 @@ per agent (`<agent>/backups` on the array). The job:
    broken one.
 4. Verifies the newest archive was written by this run, then opens it with Python's
    `zipfile` and checks every member's CRC *and* that `config.yaml` and `state.db` are
-   present. (There is no `unzip` in the image.)
+   present. (There is no `unzip` in the image.) This is a full decompression pass, not a
+   metadata read — it streams and extracts nothing, so it needs no extra disk, and it costs
+   seconds: measured 5.9 s on a 319 MB / 58k-member archive against 178 s to create it. That
+   is the last point at which the bytes are checked before the NAS copy is the only copy.
 5. Writes `<archive>.sha256` and `latest.json`, drops the permissions to `0600`, and
    leaves `-k 7` retention in place.
 
