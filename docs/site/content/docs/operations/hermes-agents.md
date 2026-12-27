@@ -20,10 +20,18 @@ Each agent has one Longhorn claim mounted at `/opt/data`, which is `$HERMES_HOME
 |---|---|---|
 | `hermes-data-hermes-0` (per namespace) | 10 GiB / 15 GiB | config, `state.db`, skills, plugins, cron, projects |
 
-A separate QNAP claim is mounted at `/opt/data/nas` for bulk media (see the [QNAP
+A separate QNAP claim is mounted at `/nas` for bulk media (see the [QNAP
 page](/docs/operations/qnap/)). That one is **not** a home directory: it is unencrypted
 NFS shared with the rest of the cluster, NFS-latency-bound on small files, and takes no
 Kubernetes snapshots.
+
+`/nas` is deliberately **outside** `$HERMES_HOME`, and it is declared on the CR as an
+`extraVolume` rather than injected by an admission policy — a MutatingPolicy only runs on
+CREATE/UPDATE, so the mount could not be seen on the existing StatefulSet without an
+annotate to force admission, and a CR field is versioned and visible. The mount path is
+also in `HERMES_WRITE_SAFE_ROOT` (`/opt/data:/nas`, a pathsep-separated list), otherwise
+`write_file` and `patch` refuse to write to it while the shell keeps working — a
+confusing split.
 
 Two behaviours of the volume are worth knowing before you add anything to it:
 

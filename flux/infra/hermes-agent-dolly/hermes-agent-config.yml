@@ -4,6 +4,10 @@ metadata:
   name: hermes-agent-config
   namespace: hermes-agent
 data:
+  # write_file/patch are restricted to these prefixes (os.pathsep-separated). /nas is the
+  # QNAP bulk-media mount; it is declared on the CR as an extraVolume so it stays outside
+  # $HERMES_HOME and out of every backup.
+  HERMES_WRITE_SAFE_ROOT: /opt/data:/nas
   MATRIX_HOMESERVER: https://continuwuity.tartarus.us
   OPENVIKING_ENDPOINT: http://openviking.hermes-agent.svc.cluster.local:1933
   MATRIX_E2EE_MODE: required
