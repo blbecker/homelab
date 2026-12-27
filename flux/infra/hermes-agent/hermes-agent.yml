@@ -11,7 +11,7 @@ spec:
     service:
       type: ClusterIP                # optional; ClusterIP (default) | LoadBalancer | NodePort
   hermes:
-    image: ghcr.io/blbecker/hermes-agent:0.0.29
+    image: ghcr.io/blbecker/hermes-agent:0.0.31
     packages: # operator installs these via init container onto the PVC: npm -> $HERMES_HOME/.npm-packages (bin on PATH), pip -> $HERMES_HOME/.python-packages (served via PYTHONPATH)
       npm:
         install: # bins land in $HERMES_HOME/.npm-packages/bin, which profile.d puts on PATH
