@@ -141,4 +141,11 @@ spec:
         enabled: true
         size: 10Gi # optional; defaults to 10Gi
         storageClassName: longhorn # optional; omit to use the cluster default StorageClass
+    extraVolumes: # bulk media on the QNAP array; declared here rather than injected by admission
+      - name: nas
+        persistentVolumeClaim:
+          claimName: hermes-agent-nas
+    extraVolumeMounts: # mounted OUTSIDE $HERMES_HOME on purpose: `hermes backup` walks the home
+      - name: nas       # with no device-boundary check, so a mount beneath /opt/data would be
+        mountPath: /nas # archived into every nightly backup
     initChownData: true # optional; defaults to false
