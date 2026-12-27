@@ -12,8 +12,8 @@ data:
   # home/.npm/_cacache 2.3 GB + _npx 104 MB + .cache 126 MB of a 3.1 GB home walk, all of it
   # in every archive and none of it worth restoring. Losing them on a reschedule costs a
   # download; `npx -y` MCP servers re-resolve at boot, so they need the registry reachable.
-  npm_config_cache: /cache/npm
-  XDG_CACHE_HOME: /cache/xdg
+  # npm_config_cache: /cache/npm
+  # XDG_CACHE_HOME: /cache/xdg
   MATRIX_HOMESERVER: https://continuwuity.tartarus.us
   OPENVIKING_ENDPOINT: http://openviking.hermes-agent.svc.cluster.local:1933
   MATRIX_E2EE_MODE: required
