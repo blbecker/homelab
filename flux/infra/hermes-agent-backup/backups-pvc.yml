@@ -1,0 +1,40 @@
+# QNAP exports holding the HermesAgent backup artifacts.
+#
+# One export per agent, named <app>/<purpose> like every other QNAP claim in this repo.
+# Each agent's CronJob writes into its own export, and the restic/backrest leg reads the
+# same paths afterwards — nothing here is shared between agents.
+#
+# The archive lands at /backup in the job pod, *outside* HERMES_HOME. That is load
+# bearing: `hermes backup` walks the home without a device-boundary check, so writing the
+# zip underneath /opt/data would put every archive inside the next archive.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hermes-agent-backups
+  namespace: hermes-agent
+  annotations:
+    nfs.io/storage-path: "hermes-agent/backups"
+spec:
+  storageClassName: qnap-fixed-name-nfs-client
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      # Nominal only — the qnap provisioner binds by annotation path, not by size.
+      # Real capacity is the array's; retention is what keeps it honest.
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hermes-agent-dolly-backups
+  namespace: hermes-agent-dolly
+  annotations:
+    nfs.io/storage-path: "hermes-agent-dolly/backups"
+spec:
+  storageClassName: qnap-fixed-name-nfs-client
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 5Gi

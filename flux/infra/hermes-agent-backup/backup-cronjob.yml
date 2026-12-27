@@ -1,0 +1,179 @@
+# Nightly archive of each HermesAgent home onto its QNAP export.
+#
+# Why a CronJob and not `hermes cron` or `kubectl exec`:
+#   - not `hermes cron`: the scheduler would live inside the workload it protects, so a
+#     broken agent silently stops producing backups;
+#   - not `pods/exec`: that is equivalent to reading the agent's Secret env (a backup job
+#     becomes a privilege-escalation path) and it fails exactly when the agent is down.
+# A plain pod mounting the agent's claim works because RWO is enforced per *node*, not
+# per pod: this job is pinned to the same node as the agent, so kubelet allows the second
+# mount, and no RBAC is involved.
+#
+# `nodeSelector` is the hardcoded hostname today because that is where both claims are
+# attached. At the move to the dedicated machines it becomes the per-agent node label
+# (`hermes.tartarus.us/agent: metis`) plus that node's taint toleration. Until then, a
+# reschedule of either agent's volume to another node makes these jobs fail loudly in
+# `ContainerCreating` — which is the correct failure, but it is a manual follow-up.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: hermes-backup
+  namespace: hermes-agent
+  labels:
+    app.kubernetes.io/name: hermes-backup
+    app.kubernetes.io/component: backup
+    hermes.tartarus.us/agent: metis
+spec:
+  # 07:17 UTC = 03:17 AST. Dolly's runs at :47 so the two never contend for the array.
+  schedule: "17 7 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # A retry of a failed archive is a second artifact, not a fix: a non-zero
+      # `hermes backup` exit means the zip is incomplete, and re-running obscures the
+      # first failure without producing a better archive. Fail and alert instead.
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: hermes-backup
+            hermes.tartarus.us/agent: metis
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/hostname: domitian
+          securityContext:
+            runAsUser: 10000    # match the agent so .backup.lock and the archives keep its ownership
+            runAsGroup: 10000
+            fsGroup: 10000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: ghcr.io/blbecker/hermes-agent:0.0.29
+              command: ["/bin/bash", "/scripts/backup.sh"]
+              env:
+                - name: AGENT
+                  value: metis
+                - name: HERMES_HOME
+                  value: /opt/data
+                - name: BACKUP_DIR
+                  value: /backup
+                - name: KEEP
+                  value: "7"
+              volumeMounts:
+                - name: data
+                  mountPath: /opt/data
+                - name: backups
+                  mountPath: /backup
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: hermes-data-hermes-0
+            - name: backups
+              persistentVolumeClaim:
+                claimName: hermes-agent-backups
+            - name: script
+              configMap:
+                name: hermes-backup-script
+                defaultMode: 0555
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: hermes-backup
+  namespace: hermes-agent-dolly
+  labels:
+    app.kubernetes.io/name: hermes-backup
+    app.kubernetes.io/component: backup
+    hermes.tartarus.us/agent: dolly
+spec:
+  schedule: "47 7 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: hermes-backup
+            hermes.tartarus.us/agent: dolly
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/hostname: domitian
+          securityContext:
+            runAsUser: 10000
+            runAsGroup: 10000
+            fsGroup: 10000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: ghcr.io/blbecker/hermes-agent:0.0.29
+              command: ["/bin/bash", "/scripts/backup.sh"]
+              env:
+                - name: AGENT
+                  value: dolly
+                - name: HERMES_HOME
+                  value: /opt/data
+                - name: BACKUP_DIR
+                  value: /backup
+                - name: KEEP
+                  value: "7"
+              volumeMounts:
+                - name: data
+                  mountPath: /opt/data
+                - name: backups
+                  mountPath: /backup
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: hermes-data-hermes-0
+            - name: backups
+              persistentVolumeClaim:
+                claimName: hermes-agent-dolly-backups
+            - name: script
+              configMap:
+                name: hermes-backup-script
+                defaultMode: 0555

@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Backup plumbing for both HermesAgent namespaces, kept together because the script is
+# shared: one copy, two jobs, one place to look when a backup stops. Objects carry an
+# explicit metadata.namespace, so there is no top-level `namespace:` here (same shape as
+# flux/infra/secrets).
+resources:
+  - backups-pvc.yml
+  - backup-cronjob.yml
+
+configMapGenerator:
+  - name: hermes-backup-script
+    namespace: hermes-agent
+    files:
+      - files/backup.sh
+  - name: hermes-backup-script
+    namespace: hermes-agent-dolly
+    files:
+      - files/backup.sh
+
+generatorOptions:
+  # The name-suffix hash exists to roll long-running workloads when their config changes.
+  # A CronJob builds a fresh pod for every run, so it picks up an edited script on the
+  # next tick without one — and the two namespaces must share one stable name, since a
+  # hashed name would have to be disambiguated by hand across two namespaces.
+  disableNameSuffixHash: true
