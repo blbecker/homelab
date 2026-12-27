@@ -19,6 +19,7 @@ Each agent has one Longhorn claim mounted at `/opt/data`, which is `$HERMES_HOME
 | Claim | Size | Holds |
 |---|---|---|
 | `hermes-data-hermes-0` (per namespace) | 10 GiB / 15 GiB | config, `state.db`, skills, plugins, cron, projects |
+| `cache` (emptyDir) | node disk | npm cache, XDG cache — recreatable, never restored |
 
 A separate QNAP claim is mounted at `/nas` for bulk media (see the [QNAP
 page](/docs/operations/qnap/)). That one is **not** a home directory: it is unencrypted
@@ -33,18 +34,24 @@ also in `HERMES_WRITE_SAFE_ROOT` (`/opt/data:/nas`, a pathsep-separated list), o
 `write_file` and `patch` refuse to write to it while the shell keeps working — a
 confusing split.
 
-Two behaviours of the volume are worth knowing before you add anything to it:
+The `cache` emptyDir sits at `/cache` for the same reason — outside the home — with
+`npm_config_cache=/cache/npm` and `XDG_CACHE_HOME=/cache/xdg` set in the config ConfigMap.
+It is node-local and disposable: a reschedule re-downloads what it needs, so `npx -y` MCP
+servers need the registry reachable at boot. That is the correct trade for ~2.4 GB of
+regenerable data that was otherwise in every archive.
+
+Three behaviours of the volume are worth knowing before you add anything to it:
 
 - **The archive takes the whole tree.** `hermes backup` walks `$HERMES_HOME` and anything
-  under it that is not in its exclusion list. The bulk of a working instance is
-  regenerable — measured at ~2.3 GB of `home/.npm/_cacache` plus ~860 MB of uv tool venvs
-  and interpreters against ~200 MB of real state (`state.db` + `skills/`).
+  under it that is not in its exclusion list. With the caches off the volume, what remains
+  is real state: `state.db` (~110 MB) plus `skills` (~69 MB), against ~860 MB of uv tool
+  venvs and interpreters — the biggest remaining regenerable item, and still on the PVC
+  because a tool venv is an install, not a cache: emptying it costs a network fetch of
+  every MCP tool environment at each reschedule.
 - **Growth is the default.** `state.db` only ever grows; sessions accumulate until pruned
   with `hermes sessions prune --older-than <age>`.
-
-The pending fix for both is to point `npm_config_cache`, `UV_TOOL_DIR` and
-`UV_PYTHON_INSTALL_DIR` at a dedicated cache claim outside the home. That takes a ~1.2 GB
-archive to ~150–250 MB and stops every backup from carrying a package cache.
+- **Nothing on `/cache` survives a reschedule.** It is an emptyDir, so it counts against
+  node ephemeral storage. Do not put a `sizeLimit` on it: exceeding one evicts the pod.
 
 ## What the backup contains
 
