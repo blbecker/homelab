@@ -7,13 +7,7 @@ spec:
     image: ghcr.io/blbecker/hermes-agent:0.0.29@sha256:19869961d997470fce9608ff2acdc1098b433edc2d3e274e8bfb8f8fc3209d78
     packages:
       pip:
-        install:
-          - google-api-python-client==2.194.0
-          - google-auth==2.55.1
-          - google-auth-oauthlib==1.3.1
-          - google-auth-httplib2==0.3.1
-          - httplib2==0.32.0
-          - pyasn1==0.6.4
+        install: # only what the base venv does NOT ship; the google stack comes from upstream's [google] extra
           - numpy==2.5.4
           - scipy==1.18.1
           - matplotlib==3.11.2
