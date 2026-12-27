@@ -85,11 +85,14 @@ per agent (`<agent>/backups` on the array). The job:
    was skipped. Publishing or rotating on that status would replace a good archive with a
    broken one.
 4. Verifies the newest archive was written by this run, then opens it with Python's
-   `zipfile` and checks every member's CRC *and* that `config.yaml` and `state.db` are
-   present. (There is no `unzip` in the image.) This is a full decompression pass, not a
-   metadata read — it streams and extracts nothing, so it needs no extra disk, and it costs
-   seconds: measured 5.9 s on a 319 MB / 58k-member archive against 178 s to create it. That
-   is the last point at which the bytes are checked before the NAS copy is the only copy.
+   `zipfile` and checks two things: that the central directory parses for every member
+   (`namelist()` — catches truncation, costs milliseconds), and that `config.yaml` and
+   `state.db` decompress with a matching CRC. (There is no `unzip` in the image.)
+   Reading a member to EOF is what makes `zipfile` verify its stored CRC, so the two
+   members that cannot be regenerated are checked byte-for-byte while everything else is
+   only listed. That keeps the pass **bounded by state size rather than archive size**:
+   ~0.7 s for a 116 MB `state.db`, against ~6 s per GB of content for a full
+   `testzip()`. Nothing is extracted, so it needs no extra disk.
 5. Writes `<archive>.sha256` and `latest.json`, drops the permissions to `0600`, and
    leaves `-k 7` retention in place.
 
@@ -190,3 +193,9 @@ schedulable Longhorn capacity at the default 30% reservation. Start at 50 GiB an
   node's ability to still double the volume, and on archive age from *outside* the agent
   (`kube_cronjob_status_last_successful_time`) — the backup job cannot report that it
   stopped.
+- **Verification is bounded by state size, not archive size.** Only `config.yaml` and
+  `state.db` are decompressed and CRC-checked; every other member is merely listed from the
+  central directory. A full `testzip()` would also be correct, but its cost scales with how
+  much media the agent has generated, and it would grow into a timeout on exactly the
+  agents that need the job most. The two checked members are the ones a restore cannot
+  regenerate.
