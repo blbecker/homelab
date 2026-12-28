@@ -5,6 +5,7 @@ resources:
   - hermes-agent-config.yml
   - hermes-agent-nas-pvc.yml
   - hermes-agent.yml
+  - hermes-webapp-service.yml
   - httproute.yml
   - openviking
   - serviceaccount.yaml

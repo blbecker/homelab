@@ -136,6 +136,22 @@ spec:
             model: deepseek/deepseek-v4.1-flash-1017
         memory:
           provider: openviking
+        # The gateway's Webapp listener (default port 9120) is what Hermes Mobile and
+        # Hermes Desktop talk to -- not the old dashboard port. It is internal-only:
+        # Traefik fronts it and the host is reachable over the VPN, never the open
+        # internet. Any non-loopback bind engages the sign-in gate (fail-closed), so
+        # the credentials in hermes-agent-secrets are mandatory, not optional.
+        webapp:
+          enabled: true
+          host: "0.0.0.0"   # Traefik connects from its own pod IP, not loopback
+          port: 9120
+          public_url: "https://metis.tartarus.us"
+        dashboard:
+          # Trust X-Forwarded-Proto / X-Forwarded-For only from in-cluster pods
+          # (Traefik). Bounded on purpose: 0.0.0.0/0 would let any client spoof the
+          # forwarded headers the sign-in gate and login rate limiter key off.
+          trusted_proxies:
+            - "10.42.0.0/16"
         image_gen:
           provider: openrouter
           model: bytedance-seed/seedream-4.5

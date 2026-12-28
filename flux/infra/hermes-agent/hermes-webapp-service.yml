@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: hermes-webapp
+  namespace: hermes-agent
+spec:
+  # Selector matches the operator-managed StatefulSet pod labels. Kept as its own
+  # Service (rather than a name the operator might also create) so a future operator
+  # release that starts managing a Service cannot collide with this one.
+  selector:
+    app.kubernetes.io/name: hermes-agent
+    app.kubernetes.io/instance: hermes
+  ports:
+    - name: webapp
+      port: 9120
+      targetPort: 9120
+      protocol: TCP

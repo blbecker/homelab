@@ -9,9 +9,13 @@ spec:
       namespace: traefik
 
   hostnames:
+    # metis.tartarus.us is the canonical name (this agent's persona). The old
+    # hermes-agent.tartarus.us pointed at port 8642, which no Service ever backed --
+    # the name resolved but returned 500. Both now hit the same Webapp listener.
+    - metis.tartarus.us
     - hermes-agent.tartarus.us
 
   rules:
     - backendRefs:
-        - name: hermes-agent
-          port: 8642
+        - name: hermes-webapp   # port 9120: the gateway Webapp (UI + JSON-RPC/WebSocket)
+          port: 9120
