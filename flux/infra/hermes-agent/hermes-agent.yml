@@ -58,6 +58,9 @@ spec:
         enable: true
         ref: f8836c842c0560e1695a1467ec17250911c908a2
       - identifier: rabilrbl/hermes-brave-search-plugin
+      - identifier: NousResearch/hermes-official-plugins/hermes-mobile-app-connector
+        enable: true
+        ref: 104633dfa7e0f3a8e9fe20462ddc7dd3f16c0060
     config:
       raw: # optional; omit if no custom config.yml is needed
         approvals:
