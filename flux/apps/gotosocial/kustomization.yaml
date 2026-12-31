@@ -4,7 +4,12 @@ namespace: gotosocial
 resources:
   - ./configmap.yml
   - ./deployment.yml
-  - ./dnsendpoint.yml
   - ./gotosocial-media-pvc.yml
   # - ./networkpolicy.yml
   - ./service.yml
+
+# No DNSEndpoint: social.bckr.me lives in the bckr.me zone, which the
+# external-dns Cloudflare token (scoped to tartarus.us) cannot write. Create the
+# record once, by hand:
+#
+#   social.bckr.me  CNAME  2a3d2a8b-ccac-4bf4-8e6e-357d25235a98.cfargotunnel.com  (proxied)
