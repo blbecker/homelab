@@ -88,6 +88,11 @@ ingress:
     originRequest:
       httpHostHeader: "ntfy.tartarus.us"
   
+  - hostname: social.tartarus.us
+    service: http://gotosocial.gotosocial.svc.cluster.local:80
+    originRequest:
+      httpHostHeader: "social.tartarus.us"
+  
   - hostname: trek.tartarus.us 
     service: http://trek.trek.svc.cluster.local:80
     originRequest:

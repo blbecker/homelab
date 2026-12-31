@@ -1,0 +1,25 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: gotosocial
+  namespace: flux-system
+spec:
+  interval: 15m
+  path: flux/apps/gotosocial
+  dependsOn:
+    - name: traefik
+    - name: longhorn
+    # GoToSocial migrates its schema at boot against a role/database that is
+    # provisioned by the CNPG cluster, so wait for that to be Ready first
+    - name: cloudnative-pg.crds
+  prune: true # remove any elements later removed from the above path
+  timeout: 5m
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: gotosocial
+      namespace: gotosocial

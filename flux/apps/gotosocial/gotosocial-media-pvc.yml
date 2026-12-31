@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gotosocial-media
+  namespace: gotosocial
+  annotations:
+    # GoToSocial writes attachments, avatars, emoji and thumbnails here. Plain
+    # file writes (no locks, no mmap), so the QNAP export is the right home.
+    nfs.io/storage-path: "gotosocial/media"
+spec:
+  storageClassName: qnap-fixed-name-nfs-client
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 5Gi

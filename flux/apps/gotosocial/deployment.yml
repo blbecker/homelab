@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gotosocial
+  namespace: gotosocial
+spec:
+  replicas: 1
+  # default strategy, as requested: a surge pod is started and the old one is
+  # terminated once it reports Ready on /readyz
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gotosocial
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gotosocial
+    spec:
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      automountServiceAccountToken: false
+      securityContext:
+        # the image runs as the unprivileged gotosocial user (1000:1000) and
+        # owns /gotosocial/{storage,.cache} in the image layer
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gotosocial
+          image: docker.io/superseriousbusiness/gotosocial:0.22.6
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: gotosocial-config
+            - secretRef:
+                name: gotosocial-secrets
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          volumeMounts:
+            - mountPath: /gotosocial/storage
+              name: gotosocial-media
+            # media processing scratch space; nothing here needs to survive a
+            # restart
+            - mountPath: /gotosocial/.cache
+              name: cache
+            - mountPath: /tmp
+              name: tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          # first boot runs the full migration set, which can take minutes on
+          # slow hardware; do not kill it half way
+          startupProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 60
+          # /readyz runs a SELECT against postgres, so it is the honest
+          # readiness signal (a lost database makes the instance useless)
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "512Mi"
+            limits:
+              cpu: "2"
+              memory: "2Gi"
+      volumes:
+        - name: gotosocial-media
+          persistentVolumeClaim:
+            claimName: gotosocial-media
+        - name: cache
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
