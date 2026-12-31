@@ -45,6 +45,10 @@ spec:
             - name: http
               containerPort: 8080
               protocol: TCP
+            # OpenTelemetry/Prometheus listener, scraped by the ServiceMonitor
+            - name: metrics
+              containerPort: 9464
+              protocol: TCP
           volumeMounts:
             - mountPath: /gotosocial/storage
               name: gotosocial-media

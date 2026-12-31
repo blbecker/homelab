@@ -56,3 +56,44 @@ data:
 
   GTS_INSTANCE_LANGUAGES: en
   GTS_LOG_LEVEL: info
+
+  # Serve that account's profile at / instead of the default landing page.
+  GTS_LANDING_PAGE_USER: benjamin
+
+  # Every scheduled job below runs in this zone: GoToSocial hands the cron
+  # expression to go-sched, which evaluates it with cronexpr against
+  # time.Now() (internal/workers → gruf/go-sched, timing.Next(time.Now())), so
+  # the container's TZ is what a bare "0 3 * * *" means. AST is UTC-4 year
+  # round, so 03:00 here is 07:00 UTC.
+  TZ: America/Puerto_Rico
+
+  # Zero out user/status counts at /api/v1/instance and nodeinfo, so crawlers
+  # learn nothing about the instance (the "zero" mode still disallows them in
+  # robots.txt).
+  GTS_INSTANCE_STATS_MODE: zero
+  # Daily subscription processing at 03:00 AST (was 23:00 by default).
+  GTS_INSTANCE_SUBSCRIPTIONS_PROCESS_CRON: "0 3 * * *"
+
+  # Keep fetched remote media for a month instead of the 7 day default, so
+  # scrolling back through a timeline does not re-fetch everything.
+  GTS_MEDIA_REMOTE_CACHE_DURATION: "1 month"
+
+  # Prune remote statuses older than two years, on Sundays at 04:00 AST.
+  # Leaving statuses-cleanup-remote-older-than at its default ("0s") disables
+  # the job entirely, so both values have to be set together.
+  GTS_STATUSES_CLEANUP_REMOTE_OLDER_THAN: "2 years"
+  GTS_STATUSES_CLEANUP_CRON: "0 4 * * 0"
+
+  # OpenTelemetry metrics in Prometheus format on :9464/metrics (a second HTTP
+  # listener, separate from the API on :8080). Scraped by the ServiceMonitor in
+  # flux/infra/prometheus-operator/service-monitors/gotosocial.yml.
+  # Tracing stays off — that is what GTS_TRACING_ENABLED=false means, and the
+  # absence of any OTEL_TRACES_EXPORTER keeps the tracer from starting.
+  GTS_METRICS_ENABLED: "true"
+  GTS_TRACING_ENABLED: "false"
+  OTEL_METRICS_PRODUCERS: prometheus
+  OTEL_METRICS_EXPORTER: prometheus
+  # defaults to localhost, which is unreachable from the pod IP that Prometheus
+  # scrapes
+  OTEL_EXPORTER_PROMETHEUS_HOST: 0.0.0.0
+  OTEL_EXPORTER_PROMETHEUS_PORT: "9464"

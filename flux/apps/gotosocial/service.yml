@@ -3,6 +3,9 @@ kind: Service
 metadata:
   name: gotosocial
   namespace: gotosocial
+  labels:
+    # selected by service-monitors/gotosocial.yml
+    app.kubernetes.io/name: gotosocial
 spec:
   type: ClusterIP
   selector:
@@ -11,4 +14,9 @@ spec:
     - name: http
       port: 80
       targetPort: http
+      protocol: TCP
+    # only reached by the ServiceMonitor; the tunnel does not route here
+    - name: metrics
+      port: 9464
+      targetPort: metrics
       protocol: TCP

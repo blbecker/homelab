@@ -1,0 +1,32 @@
+# GoToSocial's OpenTelemetry metrics: Go runtime, Gin (HTTP) and Bun (database)
+# stats, served by a second listener inside the process on :9464/metrics.
+# Enabled with GTS_METRICS_ENABLED + the OTEL_* variables in
+# flux/apps/gotosocial/configmap.yml; tracing is deliberately left off.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: gotosocial
+  namespace: prometheus-operator
+  labels:
+    release: prometheus-operator
+spec:
+  namespaceSelector:
+    matchNames:
+      - gotosocial
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gotosocial
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+      # Metric curation tier S1 (metrics-policy.md): the Go runtime and process
+      # plumbing, none of which is referenced by a dashboard or rule. The Gin
+      # (http_server_*) and Bun (db_bun_*) families are the reason this job
+      # exists and are untouched.
+      metricRelabelings:
+        - action: drop
+          sourceLabels:
+            - __name__
+          regex: "go_.*|process_.*"
