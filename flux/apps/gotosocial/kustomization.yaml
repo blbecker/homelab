@@ -6,5 +6,5 @@ resources:
   - ./deployment.yml
   - ./dnsendpoint.yml
   - ./gotosocial-media-pvc.yml
-  - ./networkpolicy.yml
+  # - ./networkpolicy.yml
   - ./service.yml

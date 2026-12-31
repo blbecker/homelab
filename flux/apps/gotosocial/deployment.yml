@@ -5,10 +5,12 @@ metadata:
   namespace: gotosocial
 spec:
   replicas: 1
-  # default strategy, as requested: a surge pod is started and the old one is
-  # terminated once it reports Ready on /readyz
+  # GoToSocial is not designed for two instances against one database, and the
+  # media claim is shared, so the old pod is fully stopped before the new one
+  # starts. Costs a few seconds of downtime per rollout; a surge pod is not
+  # worth the migration risk.
   strategy:
-    type: RollingUpdate
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: gotosocial
