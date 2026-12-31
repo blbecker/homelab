@@ -30,7 +30,7 @@ spec:
       terminationGracePeriodSeconds: 60
       containers:
         - name: dawarich
-          image: freikin/dawarich:1.23.0
+          image: freikin/dawarich:1.26.6
           imagePullPolicy: IfNotPresent
           # The image's ENTRYPOINT is `bundle exec`; upstream compose runs
           # web-entrypoint.sh (DB migrate + data:migrate + seed + static asset
