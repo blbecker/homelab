@@ -40,7 +40,7 @@ spec:
 
       containers:
       - name: peanut
-        image: brandawg93/peanut:6.1.2
+        image: brandawg93/peanut:6.5.0
         imagePullPolicy: Always
         ports:
         - name: http
