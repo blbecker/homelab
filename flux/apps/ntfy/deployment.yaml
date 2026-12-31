@@ -26,7 +26,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: ntfy
-          image: binwiederhier/ntfy:v2.38@sha256:ca35419d29a834824db2440fa9320897fbe40b026c5fc2360c76ed3501b5e716
+          image: binwiederhier/ntfy:v2.41@sha256:08ef0c00ff7d0d6b2bbd706944fdd3e0da30f317905426ffbc76c3d73d33cb90
           imagePullPolicy: Always
           args:
             - serve
