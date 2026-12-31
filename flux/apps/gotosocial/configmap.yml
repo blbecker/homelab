@@ -47,5 +47,12 @@ data:
   GTS_ACCOUNTS_APPROVAL_REQUIRED: "true"
   GTS_ACCOUNTS_REASON_REQUIRED: "true"
 
+  # SMTP settings 
+  GTS_SMTP_HOST: mail.smtp2go.com
+  GTS_SMTP_PORT: "587"
+  GTS_SMTP_USERNAME: social.tartarus.us
+  GTS_SMTP_FROM: noreply@tartarus.us
+  GTS_SMTP_FROM_DISPLAY_NAME: GoToSocial
+
   GTS_INSTANCE_LANGUAGES: en
   GTS_LOG_LEVEL: info
