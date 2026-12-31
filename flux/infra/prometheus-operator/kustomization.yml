@@ -12,6 +12,7 @@ resources:
   - snmp_exporter_svc.yml 
   - service-monitors/peanut.yml
   - service-monitors/longhorn.yml
+  - service-monitors/gotosocial.yml
   - pod-monitors/cloudnative-pg.yml
   - rules/longhorn.yml
   - rules/traefik.yml
