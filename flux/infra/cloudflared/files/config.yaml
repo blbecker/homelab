@@ -88,10 +88,13 @@ ingress:
     originRequest:
       httpHostHeader: "ntfy.tartarus.us"
   
-  - hostname: social.tartarus.us
+  # GoToSocial host domain; lives under bckr.me because GtS requires the host
+  # to be a subdomain of the account domain. DNS is a manual CNAME in the
+  # bckr.me zone (see flux/apps/gotosocial/kustomization.yaml).
+  - hostname: social.bckr.me
     service: http://gotosocial.gotosocial.svc.cluster.local:80
     originRequest:
-      httpHostHeader: "social.tartarus.us"
+      httpHostHeader: "social.bckr.me"
   
   - hostname: trek.tartarus.us 
     service: http://trek.trek.svc.cluster.local:80

@@ -7,8 +7,15 @@ data:
   # Split-domain layout (docs: advanced/host-account-domain). The instance is
   # served on the host domain; accounts are @user@bckr.me, and bckr.me
   # redirects /.well-known/{webfinger,host-meta,nodeinfo} here.
+  #
+  # The host MUST be a subdomain of the account domain — GoToSocial hard-fails
+  # at startup otherwise (internal/config/validate.go: dns.IsSubDomain(ad, host),
+  # "host X is not a valid subdomain of account-domain Y"). So the instance
+  # cannot live on *.tartarus.us while accounts are on bckr.me; social.bckr.me
+  # is the shortest host that satisfies the rule.
+  #
   # Neither value may change once this instance has federated with anyone.
-  GTS_HOST: social.tartarus.us
+  GTS_HOST: social.bckr.me
   GTS_ACCOUNT_DOMAIN: bckr.me
   GTS_PROTOCOL: https
 
