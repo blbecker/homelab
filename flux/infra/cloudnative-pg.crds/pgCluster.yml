@@ -76,6 +76,14 @@ spec:
         passwordSecret:
           name: gotify-pg-user-creds
 
+      - name: gotosocial
+        ensure: present
+        comment: GoToSocial server
+        login: true
+        superuser: false
+        passwordSecret:
+          name: gotosocial-pg-user-creds
+
       - name: harbor
         ensure: present
         comment: Harbor

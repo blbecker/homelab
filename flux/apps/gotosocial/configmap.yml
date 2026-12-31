@@ -1,0 +1,44 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gotosocial-config
+  namespace: gotosocial
+data:
+  # Split-domain layout (docs: advanced/host-account-domain). The instance is
+  # served on the host domain; accounts are @user@bckr.me, and bckr.me
+  # redirects /.well-known/{webfinger,host-meta,nodeinfo} here.
+  # Neither value may change once this instance has federated with anyone.
+  GTS_HOST: social.tartarus.us
+  GTS_ACCOUNT_DOMAIN: bckr.me
+  GTS_PROTOCOL: https
+
+  GTS_BIND_ADDRESS: 0.0.0.0
+  GTS_PORT: "8080"
+  # cloudflared (which terminates the tunnel in front of us) runs as a pod in
+  # 10.42.0.0/16, so the real client IP comes from X-Forwarded-For there.
+  GTS_TRUSTED_PROXIES: "10.42.0.0/16"
+
+  # shared CNPG cluster; role/database/creds live in flux/infra
+  GTS_DB_TYPE: postgres
+  GTS_DB_ADDRESS: main-rw.cloudnative-pg.svc.cluster.local
+  GTS_DB_PORT: "5432"
+  GTS_DB_USER: gotosocial
+  GTS_DB_DATABASE: gotosocial
+  # CNPG serves TLS with its own CA, which is not in this pod's trust store,
+  # so encrypt without verifying the chain ("require" would fail the handshake).
+  GTS_DB_TLS_MODE: enable
+
+  # media on the QNAP array; the same path is the process's working storage
+  GTS_STORAGE_BACKEND: local
+  GTS_STORAGE_LOCAL_BASE_PATH: /gotosocial/storage
+
+  GTS_LETSENCRYPT_ENABLED: "false"
+
+  # invite-only instance: accounts are created with
+  # `gotosocial admin account create` (see the PR notes)
+  GTS_ACCOUNTS_REGISTRATION_OPEN: "false"
+  GTS_ACCOUNTS_APPROVAL_REQUIRED: "true"
+  GTS_ACCOUNTS_REASON_REQUIRED: "true"
+
+  GTS_INSTANCE_LANGUAGES: en
+  GTS_LOG_LEVEL: info

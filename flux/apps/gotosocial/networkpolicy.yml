@@ -1,0 +1,71 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gotosocial-egress
+  namespace: gotosocial
+spec:
+  # Egress-only, and only for this namespace's pods (the instance itself).
+  # Ingress is deliberately unrestricted: the tunnel, and anything in the
+  # cluster that wants to reach the API page, comes in through the Service.
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    # 1. cluster DNS. coredns runs in kube-system with the k8s-app=kube-dns
+    #    label; kube-router does NOT allow DNS implicitly, so it has to be here
+    #    or every name lookup (federation, postgres) fails.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # 2. the shared CNPG cluster. This is the one private destination the
+    #    instance legitimately needs, so it is allowed by pod identity rather
+    #    than by CIDR (and therefore survives both the "no private ranges" rule
+    #    below and any change to the pod/service CIDRs).
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cloudnative-pg
+      ports:
+        - protocol: TCP
+          port: 5432
+    # 3. the public internet, with every private/special range carved back
+    #    out. Anything inside 10/8, 172.16/12, 192.168/16, CGNAT, loopback,
+    #    link-local, multicast or reserved space is unreachable from this pod,
+    #    so a compromise here cannot pivot into the LAN or the cluster.
+    #    NFS media traffic is unaffected: the kubelet mounts the QNAP export
+    #    from the node, the pod never originates it.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 0.0.0.0/8
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.0.0.0/24
+              - 192.168.0.0/16
+              - 198.18.0.0/15
+              - 224.0.0.0/4
+              - 240.0.0.0/4
+              # the pod network is IPv4-only single-stack, but kube-router
+              # expands a 0.0.0.0/0 ipBlock to 2000::/3 + fd00::/8 on the v6
+              # side, so ULA/link-local/loopback are excluded explicitly
+              - "::1/128"
+              - fc00::/7
+              - fe80::/10
+      ports:
+        - protocol: TCP
+          port: 80
+        - protocol: TCP
+          port: 443
