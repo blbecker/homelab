@@ -38,6 +38,12 @@ spec:
       # first failure without producing a better archive. Fail and alert instead.
       backoffLimit: 0
       activeDeadlineSeconds: 3600
+      # One failed run should page once. Without a TTL the Job object survives until the
+      # next successful run ages it out of failedJobsHistoryLimit, so kube_job_failed
+      # keeps KubeJobFailed firing for days off the same dead object (and three kept
+      # failures means three alerts for one backup). A day is enough time to
+      # `kubectl describe` it; the evidence that matters is on the PVC.
+      ttlSecondsAfterFinished: 86400
       template:
         metadata:
           labels:
@@ -118,6 +124,7 @@ spec:
     spec:
       backoffLimit: 0
       activeDeadlineSeconds: 3600
+      ttlSecondsAfterFinished: 86400
       template:
         metadata:
           labels:

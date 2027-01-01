@@ -85,6 +85,23 @@ spec:
             regex: "apiserver_.*|etcd_.*"
           - *dropPlumbing
 
+    # k3s compiles kube-controller-manager, kube-scheduler and kube-proxy into the
+    # k3s server/agent process: there is no listening endpoint to scrape, so the
+    # chart's ServiceMonitors select nothing, `up{job=~"kube-controller-manager|
+    # kube-scheduler|kube-proxy"}` has no series at all (verified against
+    # prometheus.tartarus.us), and the chart's absolute rules (absent(up == 1))
+    # therefore fire forever. Three permanent criticals is enough to make the
+    # whole critical tier ignorable, so turn the components off rather than
+    # silence the alerts. This also drops the three dead Services and
+    # ServiceMonitors; the chart's own per-component dashboards go blank as a
+    # result, which is the honest rendering.
+    kubeControllerManager:
+      enabled: false
+    kubeScheduler:
+      enabled: false
+    kubeProxy:
+      enabled: false
+
     prometheus-node-exporter:
       prometheus:
         monitor:
