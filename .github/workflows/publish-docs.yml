@@ -3,6 +3,13 @@ name: Publish docs site
 on:
   push:
     branches: ["main"]
+    # The site is built only from docs/, so rebuilding on every commit to flux/
+    # (Renovate pushes many per hour) queued runs that the next push superseded.
+    # Superseded pending runs are reported as `cancelled`, which reads like a
+    # failure in email/UI notifications. Only run when the docs actually change.
+    paths:
+      - "docs/**"
+      - ".github/workflows/publish-docs.yml"
   workflow_dispatch:
 
 permissions:
