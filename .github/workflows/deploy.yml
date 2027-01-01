@@ -82,10 +82,13 @@ jobs:
 
       - name: Run kyverno tests
         run: |
+          # The kyverno-cli image already has `kyverno` as its entrypoint, so the
+          # first argument must be the subcommand (`test`), not the binary name
+          # again — `kyverno kyverno test` fails with `unknown command "kyverno"`.
           docker run --rm \
             -v "$PWD:/data" \
             ghcr.io/kyverno/kyverno-cli:v1.17.1 \
-            kyverno test /data/tests/kyverno/rewrite-images-to-harbor/
+            test /data/tests/kyverno/rewrite-images-to-harbor/
 
   # We've got some work to do before kube score will pass
   #
@@ -165,7 +168,9 @@ jobs:
       - name: Install GitVersion
         uses: gittools/actions/gitversion/setup@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
         with:
-          versionSpec: "6.6.x"
+          # gittools/actions v5 supports GitVersion 7.x only (>=7.0.0 <7.1.0);
+          # asking it for 6.6.x fails at setup before GitVersion even runs.
+          versionSpec: "7.0.x"
 
       - name: Determine Version
         id: version_step # step id used as a reference for output values
