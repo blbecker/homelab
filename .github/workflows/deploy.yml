@@ -76,18 +76,16 @@ jobs:
 
   kyverno-test:
     runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/kyverno/kyverno-cli:v1.17.1
-      volumes:
-        # Mount the host directory into the container
-        - ${{ github.workspace }}:/data
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
       - name: Run kyverno tests
         run: |
-          kyverno test /data/tests/kyverno/rewrite-images-to-harbor/
+          docker run --rm \
+            -v "$PWD:/data" \
+            ghcr.io/kyverno/kyverno-cli:v1.17.1 \
+            kyverno test /data/tests/kyverno/rewrite-images-to-harbor/
 
   # We've got some work to do before kube score will pass
   #
