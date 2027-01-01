@@ -4,7 +4,7 @@ namespace: gts-federator
 resources:
   - ./deployment.yml
   - ./gts-federator-data-pvc.yml
-  - ./networkpolicy.yml
+  # - ./networkpolicy.yml
 
 # Two generators, both with the name-suffix hash left ON so kustomize's
 # nameReference transformer rewrites the Deployment's envFrom.configMapRef and
