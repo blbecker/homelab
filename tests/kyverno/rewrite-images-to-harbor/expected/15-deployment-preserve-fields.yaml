@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: preserve-fields
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: preserve-fields
+  template:
+    metadata:
+      labels:
+        app: preserve-fields
+    spec:
+      containers:
+      - args:
+        - echo hello
+        command:
+        - /bin/sh
+        - -c
+        env:
+        - name: FOO
+          value: bar
+        envFrom:
+        - configMapRef:
+            name: app-config
+        image: harbor.tartarus.us/dockerhub_proxy/library/nginx:1.27-alpine
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 5
+        name: app
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        resources:
+          limits:
+            cpu: 100m
+            memory: 64Mi
+          requests:
+            cpu: 10m
+            memory: 16Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+        volumeMounts:
+        - mountPath: /data
+          name: data
+      volumes:
+      - emptyDir: {}
+        name: data
+
+---

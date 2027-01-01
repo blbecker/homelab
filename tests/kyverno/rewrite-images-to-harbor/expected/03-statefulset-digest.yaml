@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: hermes-digest
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hermes-digest
+  serviceName: hermes-digest
+  template:
+    metadata:
+      labels:
+        app: hermes-digest
+    spec:
+      containers:
+      - image: harbor.tartarus.us/github_proxy/blbecker/hermes-agent:0.0.32@sha256:b75c81eaee158e56bdaab266d7f40f51a527307aabfeaca2bf0d486527f752f0
+        name: hermes
+
+---

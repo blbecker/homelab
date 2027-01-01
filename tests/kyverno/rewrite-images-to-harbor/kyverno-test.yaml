@@ -1,0 +1,154 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: rewrite-images-to-harbor
+policies:
+  - ../../../flux/infra/kyverno-policies/rewrite-images-to-harbor-policy.yml
+resources:
+  - resources/01-deployment-dockerhub.yaml
+  - resources/02-statefulset-registry1.yaml
+  - resources/03-statefulset-digest.yaml
+  - resources/04-daemonset-longhorn.yaml
+  - resources/05-deployment-busybox-bare.yaml
+  - resources/06-deployment-dockerhub-busybox.yaml
+  - resources/07-deployment-digest-only.yaml
+  - resources/08-deployment-harbor-idempotent.yaml
+  - resources/09-deployment-other-registries.yaml
+  - resources/10-statefulset-init.yaml
+  - resources/11-pod-dockerhub.yaml
+  - resources/12-pod-init.yaml
+  - resources/13-pod-ephemeral.yaml
+  - resources/14-deployment-excluded.yaml
+  - resources/15-deployment-preserve-fields.yaml
+  - resources/16-deployment-invalid-image.yaml
+  - resources/17-deployment-untagged-ghcr.yaml
+  - resources/18-deployment-single-component.yaml
+  - resources/19-deployment-kube-public-exclusion.yaml
+  - resources/20-deployment-kube-node-lease-exclusion.yaml
+  - resources/21-deployment-port-digest.yaml
+results:
+  - policy: rewrite-images-to-harbor
+    resources:
+      - nginx-dockerhub
+    patchedResources: expected/01-deployment-dockerhub.yaml
+    kind: Deployment
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - redis-registry1
+    patchedResources: expected/02-statefulset-registry1.yaml
+    kind: StatefulSet
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - hermes-digest
+    patchedResources: expected/03-statefulset-digest.yaml
+    kind: StatefulSet
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - longhorn-manager
+    patchedResources: expected/04-daemonset-longhorn.yaml
+    kind: DaemonSet
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - busybox-bare
+    patchedResources: expected/05-deployment-busybox-bare.yaml
+    kind: Deployment
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - busybox-dockerhub
+    patchedResources: expected/06-deployment-dockerhub-busybox.yaml
+    kind: Deployment
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - ntfy-digest-only
+    patchedResources: expected/07-deployment-digest-only.yaml
+    kind: Deployment
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - traefik-harbor
+    patchedResources: expected/08-deployment-harbor-idempotent.yaml
+    kind: Deployment
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - other-registries
+    patchedResources: expected/09-deployment-other-registries.yaml
+    kind: Deployment
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - hermes-init
+    patchedResources: expected/10-statefulset-init.yaml
+    kind: StatefulSet
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - pod-dockerhub
+    patchedResources: expected/11-pod-dockerhub.yaml
+    kind: Pod
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - pod-init
+    patchedResources: expected/12-pod-init.yaml
+    kind: Pod
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - pod-ephemeral
+    patchedResources: expected/13-pod-ephemeral.yaml
+    kind: Pod
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - excluded-harbor
+      - excluded-cloudnative-pg
+      - excluded-kube-system
+    kind: Deployment
+    result: skip
+  - policy: rewrite-images-to-harbor
+    resources:
+      - preserve-fields
+    patchedResources: expected/15-deployment-preserve-fields.yaml
+    kind: Deployment
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - invalid-images
+    patchedResources: expected/16-deployment-invalid-image.yaml
+    kind: Deployment
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - untagged-ghcr
+    patchedResources: expected/17-deployment-untagged-ghcr.yaml
+    kind: Deployment
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - single-component
+    patchedResources: expected/18-deployment-single-component.yaml
+    kind: Deployment
+    result: pass
+  - policy: rewrite-images-to-harbor
+    resources:
+      - excluded-kube-public
+    kind: Deployment
+    result: skip
+  - policy: rewrite-images-to-harbor
+    resources:
+      - excluded-kube-node-lease
+    kind: Deployment
+    result: skip
+  - policy: rewrite-images-to-harbor
+    resources:
+      - port-digest
+    patchedResources: expected/21-deployment-port-digest.yaml
+    kind: Deployment
+    result: pass

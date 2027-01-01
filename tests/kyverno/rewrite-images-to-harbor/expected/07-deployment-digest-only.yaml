@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ntfy-digest-only
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ntfy-digest-only
+  template:
+    metadata:
+      labels:
+        app: ntfy-digest-only
+    spec:
+      containers:
+      - image: harbor.tartarus.us/dockerhub_proxy/library/ntfy:latest@sha256:08ef0c00aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+        name: ntfy
+
+---

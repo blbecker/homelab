@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: busybox-bare
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: busybox-bare
+  template:
+    metadata:
+      labels:
+        app: busybox-bare
+    spec:
+      containers:
+      - image: harbor.tartarus.us/dockerhub_proxy/library/busybox:latest
+        name: busybox
+
+---

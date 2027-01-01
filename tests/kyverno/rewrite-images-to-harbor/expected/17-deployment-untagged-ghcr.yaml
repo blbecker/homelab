@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: untagged-ghcr
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: untagged-ghcr
+  template:
+    metadata:
+      labels:
+        app: untagged-ghcr
+    spec:
+      containers:
+      - image: harbor.tartarus.us/github_proxy/foo/bar:latest
+        name: app
+
+---

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-ephemeral
+  namespace: default
+spec:
+  containers:
+  - image: harbor.tartarus.us/dockerhub_proxy/library/busybox:1.38
+    name: main
+  ephemeralContainers:
+  - image: harbor.tartarus.us/dockerhub_proxy/library/busybox:1.38
+    name: debug
+    targetContainerName: main
+
+---

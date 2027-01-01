@@ -1,0 +1,18 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: traefik-harbor
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: traefik-harbor
+  template:
+    metadata:
+      labels:
+        app: traefik-harbor
+    spec:
+      containers:
+        - name: traefik
+          image: harbor.tartarus.us/dockerhub_proxy/library/traefik:v3.8.3

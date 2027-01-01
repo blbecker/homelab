@@ -1,0 +1,154 @@
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: rewrite-images-to-harbor
+spec:
+  # Registry rewriting is an optimisation, not a security control: an evaluation
+  # error must never block cluster-wide workload admission.
+  failurePolicy: Ignore
+
+  evaluation:
+    admission:
+      enabled: true
+
+  matchConstraints:
+    resourceRules:
+      # Pod-controller resources: image lives at spec.template.spec.*
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets"]
+      # Bare Pods (also covers batch/v1 Jobs+CronJobs pod creation) and the
+      # subresource used by `kubectl debug`; image lives at spec.*
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods", "pods/ephemeralcontainers"]
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values:
+            - harbor
+            - cloudnative-pg
+            - kube-system
+            - kube-public
+            - kube-node-lease
+
+  # NOTE (CEL): no comments and no function declarations are allowed inside the
+  # expressions; YAML comments (like this one) are fine.
+  # NOTE (YAML): use `|-` / `>` folded scalars WITHOUT `//` comments inside.
+  #
+  # The image expression substituted in every mutation:
+  #   * leaves non-parsable references untouched  (isImage guard)
+  #   * leaves harbor.tartarus.us/* untouched     (registry() not in the lists)
+  #   * docker hub  -> harbor.tartarus.us/dockerhub_proxy/<repository><suffix>
+  #   * ghcr.io     -> harbor.tartarus.us/github_proxy/<repository><suffix>
+  #   * suffix is rebuilt from tag()/digest() because identifier() returns the
+  #     digest (not the tag) for `name:tag@sha256:...` references, which used to
+  #     produce the invalid `<repo>:sha256:...` form. Kyverno parses a
+  #     tag+digest reference as name.Digest, so image().tag() is empty; read the
+  #     tag from the pre-digest portion with image(c.image.split("@")[0]).tag().
+  mutations:
+    # ---------- Deployment / StatefulSet / DaemonSet : containers ----------
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >
+          has(object.spec.template) ?
+          Object{
+            spec: Object.spec{
+              template: Object.spec.template{
+                spec: Object.spec.template.spec{
+                  containers: object.spec.template.spec.containers.map(c,
+                    Object.spec.template.spec.containers{
+                      name: c.name,
+                      image: !isImage(c.image) ? c.image : image(c.image).registry() in ["docker.io", "index.docker.io", "registry-1.docker.io"] ? "harbor.tartarus.us/dockerhub_proxy/" + image(c.image).repository() + (image(c.image).containsDigest() ? (image(c.image.split("@")[0]).tag() == "" ? "" : ":" + image(c.image.split("@")[0]).tag()) + "@" + image(c.image).digest() : ":" + (image(c.image.split("@")[0]).tag() == "" ? "latest" : image(c.image.split("@")[0]).tag())) : image(c.image).registry() == "ghcr.io" ? "harbor.tartarus.us/github_proxy/" + image(c.image).repository() + (image(c.image).containsDigest() ? (image(c.image.split("@")[0]).tag() == "" ? "" : ":" + image(c.image.split("@")[0]).tag()) + "@" + image(c.image).digest() : ":" + (image(c.image.split("@")[0]).tag() == "" ? "latest" : image(c.image.split("@")[0]).tag())) : c.image
+                    })
+                }
+              }
+            }
+          } : Object{}
+
+    # ---------- Deployment / StatefulSet / DaemonSet : initContainers ----------
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >
+          has(object.spec.template) && has(object.spec.template.spec.initContainers) ?
+          Object{
+            spec: Object.spec{
+              template: Object.spec.template{
+                spec: Object.spec.template.spec{
+                  initContainers: object.spec.template.spec.initContainers.map(c,
+                    Object.spec.template.spec.initContainers{
+                      name: c.name,
+                      image: !isImage(c.image) ? c.image : image(c.image).registry() in ["docker.io", "index.docker.io", "registry-1.docker.io"] ? "harbor.tartarus.us/dockerhub_proxy/" + image(c.image).repository() + (image(c.image).containsDigest() ? (image(c.image.split("@")[0]).tag() == "" ? "" : ":" + image(c.image.split("@")[0]).tag()) + "@" + image(c.image).digest() : ":" + (image(c.image.split("@")[0]).tag() == "" ? "latest" : image(c.image.split("@")[0]).tag())) : image(c.image).registry() == "ghcr.io" ? "harbor.tartarus.us/github_proxy/" + image(c.image).repository() + (image(c.image).containsDigest() ? (image(c.image.split("@")[0]).tag() == "" ? "" : ":" + image(c.image.split("@")[0]).tag()) + "@" + image(c.image).digest() : ":" + (image(c.image.split("@")[0]).tag() == "" ? "latest" : image(c.image.split("@")[0]).tag())) : c.image
+                    })
+                }
+              }
+            }
+          } : Object{}
+
+    # ---------- Deployment / StatefulSet / DaemonSet : ephemeralContainers ----------
+    # Forbidden by the API in pod templates; kept for completeness/future-proofing.
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >
+          has(object.spec.template) && has(object.spec.template.spec.ephemeralContainers) ?
+          Object{
+            spec: Object.spec{
+              template: Object.spec.template{
+                spec: Object.spec.template.spec{
+                  ephemeralContainers: object.spec.template.spec.ephemeralContainers.map(c,
+                    Object.spec.template.spec.ephemeralContainers{
+                      name: c.name,
+                      image: !isImage(c.image) ? c.image : image(c.image).registry() in ["docker.io", "index.docker.io", "registry-1.docker.io"] ? "harbor.tartarus.us/dockerhub_proxy/" + image(c.image).repository() + (image(c.image).containsDigest() ? (image(c.image.split("@")[0]).tag() == "" ? "" : ":" + image(c.image.split("@")[0]).tag()) + "@" + image(c.image).digest() : ":" + (image(c.image.split("@")[0]).tag() == "" ? "latest" : image(c.image.split("@")[0]).tag())) : image(c.image).registry() == "ghcr.io" ? "harbor.tartarus.us/github_proxy/" + image(c.image).repository() + (image(c.image).containsDigest() ? (image(c.image.split("@")[0]).tag() == "" ? "" : ":" + image(c.image.split("@")[0]).tag()) + "@" + image(c.image).digest() : ":" + (image(c.image.split("@")[0]).tag() == "" ? "latest" : image(c.image.split("@")[0]).tag())) : c.image
+                    })
+                }
+              }
+            }
+          } : Object{}
+
+    # ---------- Pods (+ pods/ephemeralcontainers) : containers ----------
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >
+          !has(object.spec.template) ?
+          Object{
+            spec: Object.spec{
+              containers: object.spec.containers.map(c,
+                Object.spec.containers{
+                  name: c.name,
+                  image: !isImage(c.image) ? c.image : image(c.image).registry() in ["docker.io", "index.docker.io", "registry-1.docker.io"] ? "harbor.tartarus.us/dockerhub_proxy/" + image(c.image).repository() + (image(c.image).containsDigest() ? (image(c.image.split("@")[0]).tag() == "" ? "" : ":" + image(c.image.split("@")[0]).tag()) + "@" + image(c.image).digest() : ":" + (image(c.image.split("@")[0]).tag() == "" ? "latest" : image(c.image.split("@")[0]).tag())) : image(c.image).registry() == "ghcr.io" ? "harbor.tartarus.us/github_proxy/" + image(c.image).repository() + (image(c.image).containsDigest() ? (image(c.image.split("@")[0]).tag() == "" ? "" : ":" + image(c.image.split("@")[0]).tag()) + "@" + image(c.image).digest() : ":" + (image(c.image.split("@")[0]).tag() == "" ? "latest" : image(c.image.split("@")[0]).tag())) : c.image
+                })
+            }
+          } : Object{}
+
+    # ---------- Pods : initContainers ----------
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >
+          !has(object.spec.template) && has(object.spec.initContainers) ?
+          Object{
+            spec: Object.spec{
+              initContainers: object.spec.initContainers.map(c,
+                Object.spec.initContainers{
+                  name: c.name,
+                  image: !isImage(c.image) ? c.image : image(c.image).registry() in ["docker.io", "index.docker.io", "registry-1.docker.io"] ? "harbor.tartarus.us/dockerhub_proxy/" + image(c.image).repository() + (image(c.image).containsDigest() ? (image(c.image.split("@")[0]).tag() == "" ? "" : ":" + image(c.image.split("@")[0]).tag()) + "@" + image(c.image).digest() : ":" + (image(c.image.split("@")[0]).tag() == "" ? "latest" : image(c.image.split("@")[0]).tag())) : image(c.image).registry() == "ghcr.io" ? "harbor.tartarus.us/github_proxy/" + image(c.image).repository() + (image(c.image).containsDigest() ? (image(c.image.split("@")[0]).tag() == "" ? "" : ":" + image(c.image.split("@")[0]).tag()) + "@" + image(c.image).digest() : ":" + (image(c.image.split("@")[0]).tag() == "" ? "latest" : image(c.image.split("@")[0]).tag())) : c.image
+                })
+            }
+          } : Object{}
+
+    # ---------- Pods (+ pods/ephemeralcontainers) : ephemeralContainers ----------
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >
+          !has(object.spec.template) && has(object.spec.ephemeralContainers) ?
+          Object{
+            spec: Object.spec{
+              ephemeralContainers: object.spec.ephemeralContainers.map(c,
+                Object.spec.ephemeralContainers{
+                  name: c.name,
+                  image: !isImage(c.image) ? c.image : image(c.image).registry() in ["docker.io", "index.docker.io", "registry-1.docker.io"] ? "harbor.tartarus.us/dockerhub_proxy/" + image(c.image).repository() + (image(c.image).containsDigest() ? (image(c.image.split("@")[0]).tag() == "" ? "" : ":" + image(c.image.split("@")[0]).tag()) + "@" + image(c.image).digest() : ":" + (image(c.image.split("@")[0]).tag() == "" ? "latest" : image(c.image.split("@")[0]).tag())) : image(c.image).registry() == "ghcr.io" ? "harbor.tartarus.us/github_proxy/" + image(c.image).repository() + (image(c.image).containsDigest() ? (image(c.image.split("@")[0]).tag() == "" ? "" : ":" + image(c.image.split("@")[0]).tag()) + "@" + image(c.image).digest() : ":" + (image(c.image.split("@")[0]).tag() == "" ? "latest" : image(c.image.split("@")[0]).tag())) : c.image
+                })
+            }
+          } : Object{}

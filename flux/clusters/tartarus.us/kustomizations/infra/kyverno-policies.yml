@@ -18,5 +18,5 @@ spec:
   # healthChecks:
   #   - apiVersion: policies.kyverno.io/v1
   #     kind: MutatingPolicy
-  #     name: rewrite-deployments-to-harbor
+  #     name: rewrite-images-to-harbor
   #     namespace: kyverno

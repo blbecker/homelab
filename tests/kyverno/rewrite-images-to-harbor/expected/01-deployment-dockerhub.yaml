@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-dockerhub
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nginx-dockerhub
+  template:
+    metadata:
+      labels:
+        app: nginx-dockerhub
+    spec:
+      containers:
+      - image: harbor.tartarus.us/dockerhub_proxy/library/nginx:1.27-alpine
+        name: nginx
+
+---

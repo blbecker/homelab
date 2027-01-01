@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: single-component
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: single-component
+  template:
+    metadata:
+      labels:
+        app: single-component
+    spec:
+      containers:
+        - name: influxdb
+          image: influxdb:3.0
+        - name: redis
+          image: redis:7.4-alpine

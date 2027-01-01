@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: other-registries
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: other-registries
+  template:
+    metadata:
+      labels:
+        app: other-registries
+    spec:
+      containers:
+      - image: quay.io/foo/bar:1
+        name: quay
+      - image: registry.k8s.io/pause:3.9
+        name: pause
+      - image: reg.kyverno.io/kyverno/kyverno:v1.17.1
+        name: kyverno
+      - image: forgejo.ellis.link/continuwuation/continuwuity:v26.11.1-maxperf
+        name: forgejo
+
+---

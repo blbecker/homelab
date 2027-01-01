@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: hermes-init
+  namespace: default
+spec:
+  serviceName: hermes-init
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hermes-init
+  template:
+    metadata:
+      labels:
+        app: hermes-init
+    spec:
+      initContainers:
+        - name: init
+          image: alpine:3.25
+      containers:
+        - name: main
+          image: ghcr.io/blbecker/hermes-agent:0.0.32

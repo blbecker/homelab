@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: port-digest
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: port-digest
+  template:
+    metadata:
+      labels:
+        app: port-digest
+    spec:
+      containers:
+      - image: harbor.tartarus.us/dockerhub_proxy/library/nginx:1.27@sha256:abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890
+        name: app
+
+---

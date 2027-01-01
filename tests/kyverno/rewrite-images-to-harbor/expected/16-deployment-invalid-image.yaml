@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: invalid-images
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: invalid-images
+  template:
+    metadata:
+      labels:
+        app: invalid-images
+    spec:
+      containers:
+      - image: ""
+        name: empty
+      - image: not a ref
+        name: bad
+
+---

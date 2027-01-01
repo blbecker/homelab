@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis-registry1
+  namespace: default
+spec:
+  serviceName: redis-registry1
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis-registry1
+  template:
+    metadata:
+      labels:
+        app: redis-registry1
+    spec:
+      containers:
+        - name: redis
+          image: registry-1.docker.io/bitnami/redis:latest

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-dockerhub
+  namespace: default
+spec:
+  containers:
+  - env:
+    - name: FOO
+      value: bar
+    image: harbor.tartarus.us/dockerhub_proxy/library/busybox:1.38
+    name: busybox
+
+---

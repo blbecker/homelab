@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: hermes-init
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hermes-init
+  serviceName: hermes-init
+  template:
+    metadata:
+      labels:
+        app: hermes-init
+    spec:
+      containers:
+      - image: harbor.tartarus.us/github_proxy/blbecker/hermes-agent:0.0.32
+        name: main
+      initContainers:
+      - image: harbor.tartarus.us/dockerhub_proxy/library/alpine:3.25
+        name: init
+
+---

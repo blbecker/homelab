@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-init
+  namespace: default
+spec:
+  containers:
+  - image: registry.k8s.io/pause:3.9
+    name: main
+  initContainers:
+  - image: harbor.tartarus.us/dockerhub_proxy/library/busybox:latest
+    name: init
+
+---

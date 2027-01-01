@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: excluded-harbor
+  namespace: harbor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: excluded-harbor
+  template:
+    metadata:
+      labels:
+        app: excluded-harbor
+    spec:
+      containers:
+        - name: core
+          image: docker.io/goharbor/harbor-core:v2.16.0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: excluded-cloudnative-pg
+  namespace: cloudnative-pg
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: excluded-cloudnative-pg
+  template:
+    metadata:
+      labels:
+        app: excluded-cloudnative-pg
+    spec:
+      containers:
+        - name: operator
+          image: ghcr.io/cloudnative-pg/cloudnative-pg:1.31.0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: excluded-kube-system
+  namespace: kube-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: excluded-kube-system
+  template:
+    metadata:
+      labels:
+        app: excluded-kube-system
+    spec:
+      containers:
+        - name: coredns
+          image: registry.k8s.io/coredns/coredns:v1.11.3

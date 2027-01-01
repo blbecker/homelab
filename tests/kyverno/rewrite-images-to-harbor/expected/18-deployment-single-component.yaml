@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: single-component
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: single-component
+  template:
+    metadata:
+      labels:
+        app: single-component
+    spec:
+      containers:
+      - image: harbor.tartarus.us/dockerhub_proxy/library/influxdb:3.0
+        name: influxdb
+      - image: harbor.tartarus.us/dockerhub_proxy/library/redis:7.4-alpine
+        name: redis
+
+---
