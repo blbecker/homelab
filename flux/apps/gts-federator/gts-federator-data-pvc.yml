@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gts-federator-data
+  namespace: gts-federator
+  annotations:
+    # Just processed_urls.json: a list of already-federated URLs plus the last
+    # known instance count. Tiny, append-and-rewrite JSON with no locks and no
+    # mmap, so the QNAP export is the right home rather than Longhorn.
+    nfs.io/storage-path: "gts-federator/data"
+spec:
+  storageClassName: qnap-fixed-name-nfs-client
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 5Gi
