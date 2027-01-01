@@ -5,8 +5,14 @@
 # Performance tip: Start with limit=50, then increase to 100 if needed
 
 # RSS Feed Templates
-## https://[Instanz]/users/[Account].rss?limit=25.
-## https://[Instanz]/tags/[Topic].rss?limit=25
+## https://[Instance]/users/[Account].rss?limit=25.
+## https://[Instance]/tags/[Topic].rss?limit=25
+
+# One feed per line, '#' at the start of a line is a comment (keep comments at
+# column 0 -- the bot splits each line on '#' and strips, so an indented comment
+# turns into an empty URL). Any post URL that has already been resolved is
+# skipped before the API is called, so overlapping feeds cost nothing after the
+# first cycle.
 
 
 # Tech & Homelab
@@ -22,29 +28,41 @@ https://mastodon.social/tags/technology.rss?limit=25
 https://social.tchncs.de/tags/linux.rss?limit=25
 https://social.tchncs.de/tags/synology.rss?limit=25
 
-# News & Politics
-https://mastodon.online/tags/nachrichten.rss?limit=25
-https://mastodon.social/tags/nachrichten.rss?limit=25
-https://norden.social/tags/nachrichten.rss?limit=25
-https://norden.social/tags/politik.rss?limit=25
-https://berlin.social/tags/politik.rss?limit=25
-https://social.bund.de/tags/digitalisierung.rss?limit=25
-https://ard.social/tags/tagesschau.rss?limit=25
+# News & Politics -- US and English-language
+https://mastodon.online/tags/news.rss?limit=25
+https://mastodon.social/tags/news.rss?limit=25
+https://mastodon.online/tags/usnews.rss?limit=25
+https://mastodon.social/tags/politics.rss?limit=25
+https://mastodon.online/tags/uspolitics.rss?limit=25
+https://mastodon.social/tags/techpolicy.rss?limit=25
+https://mastodon.social/tags/journalism.rss?limit=25
 
+# Puerto Rico
+# Both spellings are in use. #puertorico is noisier -- bots.krohsnest.com/@quakes
+# posts every tremor there -- while #puerto_rico is quieter and more human, so
+# both are listed. The two instances return overlapping sets; duplicates are
+# free because seen URLs are filtered out before any API call.
+https://mastodon.online/tags/puertorico.rss?limit=25
+https://mastodon.social/tags/puertorico.rss?limit=25
+https://mastodon.online/tags/puerto_rico.rss?limit=25
+https://mastodon.social/tags/puerto_rico.rss?limit=25
 
 # Privacy & Security
-https://infosec.exchange/tags/security.rss?limit=25
-https://infosec.exchange/tags/privacy.rss?limit=25
-https://infosec.exchange/tags/cybersecurity.rss?limit=25
-https://infosec.exchange/tags/infosec.rss?limit=25
-https://infosec.exchange/tags/hacking.rss?limit=25
-https://norden.social/tags/datenschutz.rss?limit=25
+# mastodon.social rather than infosec.exchange: every infosec.exchange tag feed
+# answers 200 with a well-formed but empty channel (zero <item>s, checked
+# 2026-01-01), so the five upstream lines federated nothing at all.
+https://mastodon.social/tags/security.rss?limit=25
+https://mastodon.social/tags/privacy.rss?limit=25
+https://mastodon.social/tags/cybersecurity.rss?limit=25
+https://mastodon.social/tags/infosec.rss?limit=25
+https://mastodon.social/tags/hacking.rss?limit=25
+https://mastodon.social/tags/surveillance.rss?limit=25
 
 # Sport
 https://mastodon.social/tags/cycling.rss?limit=25
 
-# Spezialthemen & Community
-https://chaos.social/tags/ccc.rss?limit=25
-https://chaos.social/tags/republica.rss?limit=25
+# Community -- English-language equivalents of the German CCC / re:publica tags
+https://mastodon.social/tags/defcon.rss?limit=25
+https://mastodon.social/tags/civictech.rss?limit=25
 https://mastodon.social/tags/fediverse.rss?limit=25
-https://hachyderm.io/tags/sysadmin.rss?limit=25
+https://fosstodon.org/tags/sysadmin.rss?limit=25
