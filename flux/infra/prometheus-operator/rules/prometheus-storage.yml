@@ -7,7 +7,7 @@ metadata:
     release: prometheus-operator
 spec:
   groups:
-    # Prometheus keeps 14d of data on a 5Gi Longhorn volume with retentionSize 4GB. Those two limits
+    # Prometheus keeps 14d of data on a 10Gi Longhorn volume with retentionSize 8GB. Those two limits
     # are not the same promise: whichever trips first wins, and when the size limit wins the 14d
     # window silently becomes "as much as fits". The dashboard (Prometheus storage & compaction)
     # shows the gap against 14d; these rules fire only when the situation is actually broken, so a
@@ -25,7 +25,7 @@ spec:
           annotations:
             summary: "Prometheus is keeping less than 3 days of metrics"
             description: >-
-              The TSDB blocks are pinned at retentionSize (4GB) and the oldest retained sample is
+              The TSDB blocks are pinned at retentionSize (8GB) and the oldest retained sample is
               under 3 days old, so size-based eviction - not the 14d retention window - is deciding
               how far back you can query. The "Prometheus storage & compaction" dashboard shows the
               real window against the configured 14d. Fix by dropping more metric families
@@ -45,7 +45,7 @@ spec:
           annotations:
             summary: "Prometheus blocks will reach retentionSize within 3 days"
             description: >-
-              At the growth rate of the last 6h the TSDB blocks hit the 4GB retention limit within
+              At the growth rate of the last 6h the TSDB blocks hit the 8GB retention limit within
               three days, after which the oldest data starts being deleted ahead of the 14d window.
               This is the early warning: either the ingest rate grew (new targets, new
               high-cardinality labels) or the volume is too small for the retention we asked for.
@@ -62,7 +62,7 @@ spec:
           annotations:
             summary: "Prometheus data volume is over 90% full"
             description: >-
-              The Longhorn volume behind /prometheus is above 90% used. retentionSize (4GB of 5Gi) is
+              The Longhorn volume behind /prometheus is above 90% used. retentionSize (8GB of 10Gi) is
               supposed to make this impossible, so if it happens the size limit is not being enforced
               - check that retentionSize is actually set (the "Storage configured?" panel) and that
               compaction is not stuck holding source and compacted blocks at once. A full volume makes

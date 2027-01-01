@@ -101,7 +101,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "prometheus_tsdb_storage_blocks_bytes as a fraction of retentionSize (4GB on a 5Gi volume). Above ~90% the size limit, not the 14d clock, decides how much history survives.",
+      "description": "prometheus_tsdb_storage_blocks_bytes as a fraction of retentionSize (8GB on a 10Gi volume). Above ~90% the size limit, not the 14d clock, decides how much history survives.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -172,7 +172,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Slope of the persisted blocks over 12h. This is the number to divide into the retention limit: 4GB / this value = days of history, which is what the 14d setting is competing with.",
+      "description": "Slope of the persisted blocks over 12h. This is the number to divide into the retention limit: 8GB / this value = days of history, which is what the 14d setting is competing with.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -468,7 +468,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "The Longhorn volume behind /prometheus (and Alertmanager's). Alertmanager is the small one at 1Gi. If the volume fills, writes fail - retentionSize at 4GB of 5Gi is what keeps that from happening.",
+      "description": "The Longhorn volume behind /prometheus (and Alertmanager's). Alertmanager is the small one at 1Gi. If the volume fills, writes fail - retentionSize at 8GB of 10Gi is what keeps that from happening.",
       "fieldConfig": {
         "defaults": {
           "color": {
