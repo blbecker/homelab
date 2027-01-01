@@ -16,8 +16,13 @@ spec:
     # arch. Trimmed to the one major and the one extension this app uses; the
     # catalog entry also carries PostGIS's required ld_library_path: system and
     # GDAL_DATA/PROJ_DATA plumbing.
+    # major 18 and the extension image below are both PostgreSQL 18 builds: keep the
+    # operand image on 18.x too. Renovate bumped this line to 19.0 on 2027-01-01 while
+    # `major: 18` and the -18-trixie postgis extension stayed put, so the instance came
+    # back as `FATAL: database files are incompatible with server` (PG18 data dir, PG19
+    # server) and crashlooped. renovate.json now blocks major bumps of this image.
     - major: 18
-      image: ghcr.io/cloudnative-pg/postgresql:19.0-202611230809-minimal-trixie@sha256:12688a494f25aa0b7e1e3cd1800abe85b427fd1a09c991668a48162e3431a2af
+      image: ghcr.io/cloudnative-pg/postgresql:18.7-202611230809-minimal-trixie@sha256:c8caac9817d2b5e5e66297a3ccf86d9fcbd68f097aa6cc00161d83f9635e88cc
       extensions:
         - name: postgis
           image:
