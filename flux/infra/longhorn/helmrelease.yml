@@ -13,7 +13,17 @@ spec:
         name: longhorn
         namespace: flux-system
   interval: 15m
-  timeout: 5m
+  # 5m was too short for a chart minor that rolls a new engine image out across 11
+  # nodes: the 1.13.1 upgrade timed out waiting for longhorn-manager/longhorn-driver-
+  # deployer while every pod was in fact converging, and because the default
+  # remediation retries is 1 the release went Stalled=True/RetriesExceeded at 05:33
+  # and stopped retrying. A Stalled longhorn HelmRelease blocks all 11 Kustomizations
+  # that depend on flux-system/longhorn. The workloads are healthy now, so the next
+  # attempt should land; give it room to finish and more than one try.
+  timeout: 15m
+  upgrade:
+    remediation:
+      retries: 3
   releaseName: longhorn
   values: # https://github.com/longhorn/longhorn/blob/master/chart/values.yaml
     # Default values for longhorn.
