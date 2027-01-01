@@ -9,6 +9,11 @@ spec:
   prune: true
   timeout: 5m0s # give up waiting after three minutes
   # retryInterval: 2m0s # retry every two minutes on apply or waiting failures
+  # The Kyverno rewrite policy has to exclude the redis namespace *before* these
+  # StatefulSets are admitted, or the redis image is rewritten back into the
+  # Harbor proxy cache and nothing re-triggers the HelmRelease to undo it.
+  dependsOn:
+    - name: kyverno-policies
   sourceRef:
     kind: GitRepository
     name: flux-system

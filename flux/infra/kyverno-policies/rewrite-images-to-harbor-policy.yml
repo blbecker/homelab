@@ -29,8 +29,16 @@ spec:
         - key: kubernetes.io/metadata.name
           operator: NotIn
           values:
+            # Anything Harbor itself depends on must never be pulled *through*
+            # Harbor: a proxy-cache miss then needs Harbor, which needs the
+            # dependency, which cannot start. That deadlock took the whole
+            # cluster's image pulls down on 2027-01-01.
+            #   harbor         - its own images
+            #   cloudnative-pg - Harbor's external PostgreSQL
+            #   redis          - Harbor's external cache (core + jobservice)
             - harbor
             - cloudnative-pg
+            - redis
             - kube-system
             - kube-public
             - kube-node-lease
