@@ -4,7 +4,7 @@ metadata:
   name: hermes
 spec:
   hermes:
-    image: ghcr.io/blbecker/hermes-agent:0.0.31@sha256:2197be7ef58a865a0401bf92bf9fcd07c04592b53c33715b6a0f05e0887b0a75 # same build metis runs (1.1.1 base)
+    image: ghcr.io/blbecker/hermes-agent:0.0.32@sha256:b75c81eaee158e56bdaab266d7f40f51a527307aabfeaca2bf0d486527f752f0 # same build metis runs (1.1.1 base)
     # No pip list on purpose: the operator installs it into
     # $HERMES_HOME/.python-packages, but nothing on this image puts that
     # directory on an import path — /opt/hermes/libexec/hermes unsets
