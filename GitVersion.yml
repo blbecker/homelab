@@ -1,4 +1,12 @@
+# GitVersion 7 configuration (v7 structure).
+#
+# GitVersion 7 refuses to load the legacy v6 layout ("The configuration file
+# uses the legacy v6 configuration structure, but GITVERSION_CONFIGURATION_VERSION=v7
+# is selected"), so the version-bump messages live under `calculation:`.
+# Regenerate with `gitversion config migrate` after editing bump rules.
+calculation:
+  major-version-bump-message: "^(build|chore|ci|docs|feat|feature|fix|perf|refactor|revert|style|test)(\\([\\w\\s-,/\\\\]*\\))?(!:|:.*\\n\\n((.+\\n)+\\n)?BREAKING CHANGE:\\s.+)"
+  minor-version-bump-message: "^(feat|feature)(\\([\\w\\s-,/\\\\]*\\))?:"
+  patch-version-bump-message: "^(fix|perf)(\\([\\w\\s-,/\\\\]*\\))?:"
+output: {}
 workflow: TrunkBased/preview1
-major-version-bump-message: "^(build|chore|ci|docs|feat|feature|fix|perf|refactor|revert|style|test)(\\([\\w\\s-,/\\\\]*\\))?(!:|:.*\\n\\n((.+\\n)+\\n)?BREAKING CHANGE:\\s.+)"
-minor-version-bump-message: "^(feat|feature)(\\([\\w\\s-,/\\\\]*\\))?:"
-patch-version-bump-message: "^(fix|perf)(\\([\\w\\s-,/\\\\]*\\))?:"
