@@ -11,7 +11,7 @@ spec:
     service:
       type: ClusterIP                # optional; ClusterIP (default) | LoadBalancer | NodePort
   hermes:
-    image: ghcr.io/blbecker/hermes-agent:0.0.31
+    image: ghcr.io/blbecker/hermes-agent:0.0.32
     # No pip list on purpose: the operator installs it into
     # $HERMES_HOME/.python-packages, but nothing on this image puts that
     # directory on an import path — /opt/hermes/libexec/hermes unsets
