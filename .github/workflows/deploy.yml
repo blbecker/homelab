@@ -85,7 +85,7 @@ jobs:
           docker run --rm \
             -v "$PWD:/data" \
             ghcr.io/kyverno/kyverno-cli:v1.17.1 \
-            kyverno test /data/tests/kyverno/rewrite-images-to-harbor/
+            test /data/tests/kyverno/rewrite-images-to-harbor/
 
   # We've got some work to do before kube score will pass
   #
