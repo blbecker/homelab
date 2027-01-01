@@ -42,6 +42,8 @@ spec:
           volumeMounts:
             - mountPath: /data
               name: immich-photos
+            - mountPath: /cache
+              name: cache
 
           livenessProbe:
             tcpSocket:
@@ -64,3 +66,6 @@ spec:
         - name: immich-photos
           persistentVolumeClaim:
             claimName: immich-photos
+        - name: cache
+          emptyDir:
+            sizeLimit: 1Gi
