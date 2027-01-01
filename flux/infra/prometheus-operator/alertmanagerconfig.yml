@@ -14,6 +14,32 @@ spec:
     groupWait: 30s
     groupInterval: 5m
     repeatInterval: 24h
+    routes:
+      # InfoInhibitor exists only to say "an info-tier alert was inhibited here". In this
+      # cluster that is always CPUThrottlingHigh on redis, which is real but not worth a
+      # phone buzz at 3am. Keep it visible in the Alertmanager UI, stop notifying.
+      - receiver: "null"
+        matchers:
+          - name: alertname
+            value: InfoInhibitor
+            matchType: =
+        continue: false
+
+      # Longhorn generates one CronJob per RecurringJob, owned by the RecurringJob CR, so
+      # it cannot carry our ttlSecondsAfterFinished - a failed trigger Job therefore sits
+      # in the namespace and keeps KubeJobFailed firing. The trigger only POSTs to the
+      # longhorn-manager API; whether backups actually happen is covered by
+      # LonghornBackupJobFailed (state == 4) and LonghornVolumeBackupStale (26h), so this
+      # object is redundant as a page. Visible in the UI, not notified.
+      - receiver: "null"
+        matchers:
+          - name: alertname
+            value: KubeJobFailed
+            matchType: =
+          - name: job_name
+            value: "default-(daily-backup|filesystem-trim|snapshot-cleanup|snapshot-delete).*"
+            matchType: =~
+        continue: false
 
   receivers:
     - name: ntfy
@@ -26,3 +52,6 @@ spec:
               credentials:
                 name: alertmanager-secrets
                 key: NTFY_TOKEN
+
+    # Sink for alerts that should stay visible in the UI but never reach a device.
+    - name: "null"
