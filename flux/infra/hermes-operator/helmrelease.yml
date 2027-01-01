@@ -11,4 +11,4 @@ spec:
   interval: 5m
   timeout: 5m
   releaseName: hermes-operator
-  values: # https://artifacthub.io/packages/helm/openclaw-operator/openclaw-operator?modal=values
+  values: {} # chart: oci://ghcr.io/hermeum/charts/hermes-agent-operator
