@@ -18,3 +18,23 @@ spec:
       sentinel: false
     global:
       storageClass: longhorn-no-replication
+    # Chart default is limits.cpu 150m with requests.cpu 100m, which redis bursts straight
+    # into: measured 48-55% of CFS periods throttled while using only 0.06-0.08 cores
+    # (2027-01-01). That is the entire source of CPUThrottlingHigh in this cluster. The
+    # limit is a ceiling, not a reservation, so raising it costs no scheduling headroom.
+    master:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          cpu: 500m
+          memory: 192Mi
+    replica:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          cpu: 500m
+          memory: 192Mi
