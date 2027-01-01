@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gts-federator
+  namespace: gts-federator
+spec:
+  replicas: 1
+  # One long-running loop with a single JSON state file and no locking of any
+  # kind, so a surge pod would process the same feeds twice and both pods would
+  # rewrite processed_urls.json. RollingUpdate's "start the new pod first" is
+  # exactly the wrong shape here.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gts-federator
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gts-federator
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        # the upstream Dockerfile creates `federator` as uid 1000 and chowns
+        # /app to it; fsGroup keeps the NFS-written state file readable
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gts-federator
+          # pinned to the build tag, not :latest -- the same digest as :latest at
+          # the time of writing (sha256:4a22f310...). Upstream builds images from
+          # a timestamp tag, so this is the only version handle there is.
+          image: docker.io/domoel/gts-federator:20260508-1218
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: gts-federator-config
+            - secretRef:
+                name: gts-federator-secrets
+          volumeMounts:
+            - mountPath: /app/data
+              name: data
+            # the feed list, generated from files/rss_feeds.txt
+            - mountPath: /etc/gts-federator
+              name: feeds
+              readOnly: true
+            - mountPath: /tmp
+              name: tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          # No probes on purpose. The process is a `while True:` loop with no
+          # listener to poll, and every network call it makes carries a timeout
+          # (15s per feed, 30s per resolve), so it cannot wedge silently: if it
+          # dies the kubelet restarts it, and if it is alive it is working. A
+          # liveness probe here could only be theatre (checking that PID 1
+          # exists), and a failing one would kill a healthy mid-cycle run.
+          resources:
+            # RSS parsing and JSON state, a handful of requests per minute at
+            # most; the only real cost is the per-cycle sleep.
+            requests:
+              cpu: "25m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: gts-federator-data
+        - name: feeds
+          configMap:
+            name: gts-federator-feeds
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

@@ -1,0 +1,62 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gts-federator-egress
+  namespace: gts-federator
+spec:
+  # Same shape as gotosocial-egress, minus the database rule: this pod has no
+  # legitimate reason to reach anything private. Its work is RSS over the
+  # internet plus resolve calls to the instance's public host, and everything
+  # else -- the LAN, the cluster pod/service CIDRs, the QNAP, other namespaces --
+  # is out of reach.
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  # nothing should ever dial in: there is no Service in front of this workload
+  ingress: []
+  egress:
+    # 1. cluster DNS. kube-router does not allow DNS implicitly, so without this
+    #    rule every name lookup fails and the bot resolves nothing.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # 2. the public internet, with every private/special range carved back out.
+    #    social.bckr.me resolves to Cloudflare's public edge, so the instance
+    #    calls stay inside this block even though they come back to the cluster
+    #    through the tunnel.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 0.0.0.0/8
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.0.0.0/24
+              - 192.168.0.0/16
+              - 198.18.0.0/15
+              - 224.0.0.0/4
+              - 240.0.0.0/4
+              # the pod network is IPv4-only single-stack, but kube-router
+              # expands a 0.0.0.0/0 ipBlock to 2000::/3 + fd00::/8 on the v6
+              # side, so ULA/link-local/loopback are excluded explicitly
+              - "::1/128"
+              - fc00::/7
+              - fe80::/10
+      ports:
+        - protocol: TCP
+          port: 80
+        - protocol: TCP
+          port: 443

@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: gts-federator
+resources:
+  - ./deployment.yml
+  - ./gts-federator-data-pvc.yml
+  - ./networkpolicy.yml
+
+# Two generators, both with the name-suffix hash left ON so kustomize's
+# nameReference transformer rewrites the Deployment's envFrom.configMapRef and
+# volumes[].configMap.name: editing either file rolls the pod, which is the only
+# way an env/configMap change ever reaches a running container.
+configMapGenerator:
+  # non-secret runtime configuration, one ConfigMap key per KEY=VALUE line
+  - name: gts-federator-config
+    envs:
+      - files/gts-federator.env
+  # the feed list. Mounted as a directory (/etc/gts-federator) rather than via
+  # subPath so config updates propagate without recreating the pod's mounts.
+  - name: gts-federator-feeds
+    files:
+      - files/rss_feeds.txt
