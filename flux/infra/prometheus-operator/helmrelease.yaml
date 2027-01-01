@@ -27,7 +27,12 @@ spec:
 
         # Metrics are the most replaceable data in this cluster, but they have to survive a pod
         # restart or reschedule - the chart default (emptyDir) did not, which is why history kept
-        # resetting to a couple of days. 5Gi on the standard `longhorn` class (3 replicas).
+        # resetting to a couple of days. 10Gi on the standard `longhorn` class (3 replicas).
+        #
+        # nb: volumeClaimTemplates on the generated StatefulSet are immutable, so this value only
+        # takes effect on an existing cluster after the Prometheus StatefulSet is deleted and the
+        # operator recreates it (the PVC is reused by name); the PVC itself still has to be
+        # expanded by hand. See the PR that introduced the resize.
         storageSpec:
           volumeClaimTemplate:
             spec:
@@ -36,14 +41,16 @@ spec:
                 - ReadWriteOnce
               resources:
                 requests:
-                  storage: 5Gi
+                  storage: 10Gi
 
         retention: 14d
-        # 85% of the 5Gi volume. Prometheus needs headroom for in-progress compactions, which keep
-        # the source blocks and the new compacted block on disk at the same time. See
+        # 8GB parses as 8GiB (Prometheus reads GB as a binary unit - the live value of
+        # storage.tsdb.retention.size is 4GiB for the previous "4GB"), i.e. 80% of the 10Gi volume,
+        # the same ratio as before. Prometheus needs headroom for in-progress compactions, which
+        # keep the source blocks and the new compacted block on disk at the same time. See
         # rules/prometheus-storage.yml - PrometheusRetentionSizeBound tells us when this limit, and
         # not the 14d clock, is what decides how far back we can query.
-        retentionSize: 4GB
+        retentionSize: 8GB
 
       serviceMonitor:
         metricRelabelings:
