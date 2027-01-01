@@ -30,14 +30,18 @@ spec:
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600
   successfulJobsHistoryLimit: 3
-  failedJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
   jobTemplate:
     spec:
       # A retry of a failed archive is a second artifact, not a fix: a non-zero
       # `hermes backup` exit means the zip is incomplete, and re-running obscures the
       # first failure without producing a better archive. Fail and alert instead.
       backoffLimit: 0
-      activeDeadlineSeconds: 3600
+      # The agent home is ~6GB (sessions, projects, caches) and the archive snapshots
+      # every sqlite db on the way through. 1h was tight enough that both agents hit
+      # DeadlineExceeded on 2027-01-01 while the node was CPU-starved; 2h is slack, not
+      # a licence to hang - the TTL below still cleans up the object.
+      activeDeadlineSeconds: 7200
       # One failed run should page once. Without a TTL the Job object survives until the
       # next successful run ages it out of failedJobsHistoryLimit, so kube_job_failed
       # keeps KubeJobFailed firing for days off the same dead object (and three kept
@@ -119,11 +123,15 @@ spec:
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600
   successfulJobsHistoryLimit: 3
-  failedJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
   jobTemplate:
     spec:
       backoffLimit: 0
-      activeDeadlineSeconds: 3600
+      # The agent home is ~6GB (sessions, projects, caches) and the archive snapshots
+      # every sqlite db on the way through. 1h was tight enough that both agents hit
+      # DeadlineExceeded on 2027-01-01 while the node was CPU-starved; 2h is slack, not
+      # a licence to hang - the TTL below still cleans up the object.
+      activeDeadlineSeconds: 7200
       ttlSecondsAfterFinished: 86400
       template:
         metadata:
