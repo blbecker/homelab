@@ -25,6 +25,16 @@
       "pinDigests": false
     },
     {
+      "description": "A Postgres operand image major bump is a database upgrade, not a dependency bump: the cluster's `major` and the per-major extension images do not move with it. Renovate took cloudnative-pg/postgresql 18.7 -> 19.0 inside the dawarich ImageCatalog while the cluster stayed on major 18, which crashlooped the instance on 'database files are incompatible with server'. Upgrade by hand with the cluster major and extension images.",
+      "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
+      "allowedVersions": "<19"
+    },
+    {
+      "description": "Same rule for the vectorchord operand image behind the `main` CNPG cluster (currently 17.5).",
+      "matchPackageNames": ["ghcr.io/tensorchord/cloudnative-vectorchord"],
+      "allowedVersions": "<18"
+    },
+    {
       "enabled": false,
       "matchPackageNames": ["/.*fluxcd.*/", "/HelmRepository/", "/HelmRelease/"]
     }
