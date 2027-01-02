@@ -3,8 +3,10 @@ kind: Kustomization
 namespace: freshrss
 resources:
   - ./configmap.yml
+  - ./crowdsec-waf-middleware.yml
   - ./dnsendpoint.yml
   - ./freshrss-data-pvc.yml
   - ./freshrss-deployment.yml
   - ./freshrss-extensions-pvc.yml
   - ./freshrss-service.yml
+  - ./tunnel-route.yml

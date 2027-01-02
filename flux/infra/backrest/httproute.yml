@@ -21,11 +21,19 @@ spec:
         - name: backrest-sync
           port: 9898
 
-    # Everything else: HTTP/1.1 backend
+    # Everything else: HTTP/1.1 backend. This is the web UI, so it gets the WAF.
+    # The gRPC sync rule above deliberately does not: it carries protobuf payloads
+    # that generic rules would false-positive on, and it is machine-to-machine.
     - matches:
         - path:
             type: PathPrefix
             value: /
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: crowdsec-waf
       backendRefs:
         - name: backrest
           port: 9898

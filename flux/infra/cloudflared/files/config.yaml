@@ -39,12 +39,15 @@ ingress:
       httpHostHeader: "dawarich.tartarus.us"
 
   - hostname: freshrss.tartarus.us
-    service: http://freshrss.freshrss.svc.cluster.local:80
+    # WAF pilot: routed through traefik (freshrss/tunnel-route.yml) instead of the
+    # app Service so CrowdSec AppSec can inspect it.
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "freshrss.tartarus.us"
   
   - hostname: gotify.tartarus.us
-    service: http://gotify.gotify.svc.cluster.local:80
+    # WAF pilot: routed through traefik (gotify/tunnel-route.yml).
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "gotify.tartarus.us"
   
@@ -107,7 +110,8 @@ ingress:
       httpHostHeader: "tududi.tartarus.us"
 
   - hostname: uptimekuma.tartarus.us
-    service: http://uptimekuma.uptimekuma.svc.cluster.local:3001
+    # WAF pilot: routed through traefik (uptimekuma/tunnel-route.yml).
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "uptimekuma.tartarus.us"
 

@@ -1,0 +1,42 @@
+# CrowdSec WAF (AppSec / OWASP Coraza) enforced in-process by the Traefik bouncer
+# plugin. Gateway API ExtensionRef filters only resolve Middlewares in the route's
+# own namespace, so this object is duplicated per namespace that uses it — keep the
+# specs identical.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: crowdsec-waf
+  namespace: freshrss
+spec:
+  plugin:
+    crowdsec:
+      enabled: true
+      # stream: decisions are pulled on an interval, so there is no LAPI round trip
+      # on the request path. `live` would ask the LAPI on every new client IP.
+      crowdsecMode: stream
+      crowdsecLapiScheme: http
+      crowdsecLapiHost: crowdsec-service.crowdsec.svc.cluster.local:8080
+      # Never the key itself: this file is mounted into the Traefik pod from the
+      # SOPS secret (Reflector mirrors it into the traefik namespace).
+      crowdsecLapiKeyFile: /etc/crowdsec-bouncer/bouncer-key
+
+      # AppSec is the WAF engine. A positive verdict blocks; an unreachable AppSec
+      # fails open so a WAF outage cannot take the site down with it.
+      crowdsecAppsecEnabled: true
+      crowdsecAppsecScheme: http
+      crowdsecAppsecHost: crowdsec-appsec-service.crowdsec.svc.cluster.local:7422
+      crowdsecAppsecFailureBlock: true
+      crowdsecAppsecUnreachableBlock: false
+      crowdsecAppsecBodyLimit: 10485760
+
+      # Cloudflare tunnel traffic arrives from a cloudflared pod, so the real client
+      # IP is in CF-Connecting-IP. Requests from outside the pod network (LAN ->
+      # MetalLB) are judged on their socket address instead, which also stops a LAN
+      # client from spoofing the header to dodge a ban.
+      forwardedHeadersCustomName: CF-Connecting-IP
+      forwardedHeadersTrustedIps:
+        - 10.42.0.0/16
+
+      # Start serving even if the first decision sync has not happened yet.
+      streamStartupBlock: false
+      logLevel: INFO
