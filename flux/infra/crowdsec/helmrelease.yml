@@ -94,10 +94,31 @@ spec:
       acquisitions:
         - source: appsec
           listen_addr: 0.0.0.0:7422
+          # The hub config plus a local overlay (defined below). An overlay layers
+          # on top of an existing config, so the rule sets are not restated.
           appsec_configs:
             - crowdsecurity/appsec-default
+            - custom/home-trusted
           labels:
             type: appsec
+
+      # Single place where the home connection (home.tartarus.us, kept current by
+      # cloudflare-ddns) is exempted. Rules still evaluate and still log, but a
+      # match from this address produces no in-band block, no alert — and
+      # therefore no ban decision from the appsec-vpatch scenario either.
+      #
+      # Deliberately not clientTrustedIps (per-Middleware, so the address would be
+      # duplicated once per route namespace) and not a centralized allowlist
+      # (bypasses AppSec entirely and lives outside git).
+      configs:
+        home-trusted.yaml: |
+          name: custom/home-trusted
+          on_match:
+            - filter: req.RemoteAddr == "24.41.146.17"
+              apply:
+                - CancelEvent()
+                - CancelAlert()
+                - SetRemediation("allow")
       env:
         # virtual-patching: virtual patches for currently exploited CVEs.
         # generic-rules: generic attack detection (SQLi/XSS/LFI/...) for
