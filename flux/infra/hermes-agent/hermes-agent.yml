@@ -201,6 +201,11 @@ spec:
         allowPrivilegeEscalation: false
         capabilities:
           drop: ["ALL"]
+        # The pod's own securityContext does not pin a uid, so this container ran as
+        # root and the copied key came out root:root 0600 — unreadable to the agent's
+        # uid. Copy as the agent's uid instead of copying as root and chowning.
+        runAsUser: 10000
+        runAsGroup: 10000
       volumeMounts:
         - name: qnap-ssh
           mountPath: /secrets/qnap
