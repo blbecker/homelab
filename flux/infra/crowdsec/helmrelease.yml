@@ -1,0 +1,106 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: crowdsec
+  namespace: crowdsec
+spec:
+  chart:
+    spec:
+      chart: crowdsec
+      version: 0.24.3
+      sourceRef:
+        kind: HelmRepository
+        name: crowdsec
+        namespace: flux-system
+  interval: 15m
+  # First boot installs the AppSec collections from the CrowdSec hub, so the
+  # rollout is slower than a plain image start. Remediation retries matter:
+  # a Stalled release never retries itself.
+  timeout: 10m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  releaseName: crowdsec
+  values:
+    # k3s runs containerd; the chart uses this to pick the container-log format
+    # for the acquisition sources.
+    container_runtime: containerd
+
+    image:
+      repository: crowdsecurity/crowdsec
+      tag: v1.8.2
+
+    # Local API: decisions database + the AppSec rules' verdict store. Both PVCs
+    # are block storage on Longhorn, not NFS: this is a bbolt database and the
+    # bouncer keys live in it.
+    lapi:
+      replicas: 1
+      # `BOUNCER_KEY_<name>` is read by the image's docker_start.sh, which calls
+      # `cscli bouncers add <name> -k <key>` if that bouncer is not registered
+      # yet. Declaring it here means the bouncer credential is registered from
+      # git instead of by hand, and the key is identical after a reinstall.
+      envFrom:
+        - secretRef:
+            name: crowdsec-lapi-bouncer-key
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
+      persistentVolume:
+        data:
+          enabled: true
+          storageClassName: longhorn
+          size: 1Gi
+        config:
+          enabled: true
+          storageClassName: longhorn
+          size: 100Mi
+
+    # No log acquisition sources are wired up yet (the cluster has no ingress
+    # access logs feeding CrowdSec), so the agent runs as a single Deployment
+    # rather than the chart's default 11-pod DaemonSet. It still registers with
+    # the LAPI, which is what the AppSec component authenticates through.
+    agent:
+      enabled: false
+      isDeployment: true
+      replicas: 1
+      resources:
+        requests:
+          cpu: 30m
+          memory: 96Mi
+        limits:
+          cpu: 300m
+          memory: 256Mi
+
+    # AppSec is the WAF engine: OWASP Coraza with CrowdSec's rule collections.
+    # It is the same engine BunkerWeb is built on, in one container instead of a
+    # proxy+redis+dashboard stack. Nothing sends traffic to it until a Traefik
+    # middleware references it — see the PR description for the follow-up.
+    appsec:
+      enabled: true
+      resources:
+        requests:
+          cpu: 50m
+          memory: 192Mi
+        limits:
+          cpu: 700m
+          memory: 512Mi
+      acquisitions:
+        - source: appsec
+          listen_addr: 0.0.0.0:7422
+          appsec_configs:
+            - crowdsecurity/appsec-default
+          labels:
+            type: appsec
+      env:
+        # virtual-patching: virtual patches for currently exploited CVEs.
+        # generic-rules: generic attack detection (SQLi/XSS/LFI/...) for
+        # everything the vpatch set has no signature for.
+        - name: COLLECTIONS
+          value: crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules
