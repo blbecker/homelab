@@ -8,3 +8,5 @@ resources:
   - ./gotosocial-media-pvc.yml
   # - ./networkpolicy.yml
   - ./service.yml
+  - ./crowdsec-waf-middleware.yml
+  - ./social-tunnel-route.yml

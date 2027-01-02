@@ -10,6 +10,8 @@ resources:
   - secret.yml 
   - service.yml 
   - serviceaccount.yml
+  - ./crowdsec-waf-middleware.yml
+  - ./homepage-tunnel-route.yml
 
 configMapGenerator:
   - name: homepage-config

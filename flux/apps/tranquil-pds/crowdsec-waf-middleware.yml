@@ -1,0 +1,28 @@
+# CrowdSec WAF (AppSec / OWASP Coraza) enforced in-process by the Traefik bouncer
+# plugin. Gateway API ExtensionRef filters only resolve Middlewares in the route's
+# own namespace, so this object is duplicated per namespace that uses it — keep the
+# specs identical.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: crowdsec-waf
+  namespace: tranquil-pds
+spec:
+  plugin:
+    crowdsec:
+      enabled: true
+      crowdsecMode: stream
+      crowdsecLapiScheme: http
+      crowdsecLapiHost: crowdsec-service.crowdsec.svc.cluster.local:8080
+      crowdsecLapiKeyFile: /etc/crowdsec-bouncer/bouncer-key
+      crowdsecAppsecEnabled: true
+      crowdsecAppsecScheme: http
+      crowdsecAppsecHost: crowdsec-appsec-service.crowdsec.svc.cluster.local:7422
+      crowdsecAppsecFailureBlock: true
+      crowdsecAppsecUnreachableBlock: false
+      crowdsecAppsecBodyLimit: 10485760
+      forwardedHeadersCustomName: CF-Connecting-IP
+      forwardedHeadersTrustedIps:
+        - 10.42.0.0/16
+      streamStartupBlock: false
+      logLevel: INFO

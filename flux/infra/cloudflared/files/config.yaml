@@ -9,32 +9,32 @@ no-autoupdate: true
 
 ingress:
   - hostname: actual.tartarus.us
-    service: http://actual.actual.svc.cluster.local:5006
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "actual.tartarus.us"
 
   - hostname: airtrail.tartarus.us 
-    service: http://airtrail.airtrail.svc.cluster.local:80
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "airtrail.tartarus.us"
   
   - hostname: authentik.tartarus.us
-    service: http://authentik.authentik.svc.cluster.local:9000
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "authentik.tartarus.us"
 
   - hostname: cinny.tartarus.us
-    service: http://cinny.cinny.svc.cluster.local:8080
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
-      httpHostHeader: "bsky.tartarus.us"
+      httpHostHeader: "cinny.tartarus.us"
 
   - hostname: continuwuity.tartarus.us
-    service: http://continuwuity.continuwuity.svc.cluster.local:6167
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "continuwuity.tartarus.us"
   
   - hostname: dawarich.tartarus.us
-    service: http://dawarich.dawarich.svc.cluster.local:80
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "dawarich.tartarus.us"
 
@@ -52,17 +52,17 @@ ingress:
       httpHostHeader: "gotify.tartarus.us"
   
   - hostname: homepage.tartarus.us
-    service: http://homepage.homepage.svc.cluster.local:3000
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "homepage.tartarus.us"
 
   - hostname: immich.tartarus.us
-    service: http://immich-server.immich.svc.cluster.local:2283
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "immich.tartarus.us"
   
   - hostname: irc.tartarus.us
-    service: http://thelounge.thelounge.svc.cluster.local:9000
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "irc.tartarus.us"
 
@@ -72,22 +72,22 @@ ingress:
   #     httpHostHeader: "knot.tartarus.us"
   
   - hostname: linkwarden.tartarus.us
-    service: http://linkwarden.linkwarden.svc.cluster.local:80
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "linkwarden.tartarus.us"
   
   - hostname: mealie.tartarus.us
-    service: http://mealie.mealie.svc.cluster.local:9000
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "mealie.tartarus.us"
   
   - hostname: navidrome.tartarus.us
-    service: http://navidrome.navidrome.svc.cluster.local:4533
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "navidrome.tartarus.us"
 
   - hostname: ntfy.tartarus.us
-    service: http://ntfy.ntfy.svc.cluster.local:8080
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "ntfy.tartarus.us"
   
@@ -95,17 +95,17 @@ ingress:
   # to be a subdomain of the account domain. DNS is a manual CNAME in the
   # bckr.me zone (see flux/apps/gotosocial/kustomization.yaml).
   - hostname: social.bckr.me
-    service: http://gotosocial.gotosocial.svc.cluster.local:80
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "social.bckr.me"
   
   - hostname: trek.tartarus.us 
-    service: http://trek.trek.svc.cluster.local:80
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "trek.tartarus.us"
 
   - hostname: tududi.tartarus.us 
-    service: http://tududi.tududi.svc.cluster.local:80
+    service: http://traefik.traefik.svc.cluster.local:80
     originRequest:
       httpHostHeader: "tududi.tartarus.us"
 
@@ -116,10 +116,10 @@ ingress:
       httpHostHeader: "uptimekuma.tartarus.us"
 
   - hostname: pds.tartarus.us
-    service: http://tranquil-pds.tranquil-pds.svc.cluster.local:3000
+    service: http://traefik.traefik.svc.cluster.local:80
 
   - hostname: "*.pds.tartarus.us"
-    service: http://tranquil-pds.tranquil-pds.svc.cluster.local:3000
+    service: http://traefik.traefik.svc.cluster.local:80
 
   # This rule matches any traffic which didn't match a previous rule, and responds with HTTP 404.
   - service: http_status:404

@@ -1,0 +1,42 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: continuwuity-tunnel-route
+  namespace: continuwuity
+  annotations:
+    # DNS for this host already exists as a DNSEndpoint CNAME to the Cloudflare
+    # tunnel; external-dns watches HTTPRoutes on this Gateway, so without this
+    # opt-out it would publish an internal A record over the tunnel record.
+    external-dns.alpha.kubernetes.io/controller: internal-only
+spec:
+  parentRefs:
+    - name: main-gateway
+      namespace: traefik
+      # Tunnel traffic arrives as plain HTTP (TLS ends at Cloudflare's edge).
+      sectionName: web
+
+  hostnames:
+    - "continuwuity.tartarus.us"
+
+  rules:
+    # Left unfiltered on purpose: signed Matrix server-to-server traffic.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /_matrix/federation
+        - path:
+            type: PathPrefix
+            value: /_matrix/key
+      backendRefs:
+        - name: continuwuity
+          port: 6167
+
+    - filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: crowdsec-waf
+      backendRefs:
+        - name: continuwuity
+          port: 6167

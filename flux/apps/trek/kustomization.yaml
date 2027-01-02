@@ -8,3 +8,5 @@ resources:
   - ./service.yml
   - ./trek-data-pvc.yml
   - ./trek-uploads-pvc.yml
+  - ./crowdsec-waf-middleware.yml
+  - ./trek-tunnel-route.yml

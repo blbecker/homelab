@@ -10,3 +10,5 @@ resources:
   - ./meilisearch-data-pvc.yml
   - ./meilisearch-deployment.yml
   - ./meilisearch-service.yml
+  - ./crowdsec-waf-middleware.yml
+  - ./linkwarden-tunnel-route.yml

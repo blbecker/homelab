@@ -8,3 +8,5 @@ resources:
   - ./service.yml
   - ./tududi-data-pvc.yml
   - ./tududi-uploads-pvc.yml
+  - ./crowdsec-waf-middleware.yml
+  - ./tududi-tunnel-route.yml
