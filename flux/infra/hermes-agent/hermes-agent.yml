@@ -173,15 +173,53 @@ spec:
         size: 10Gi # optional; defaults to 10Gi
         storageClassName: longhorn # optional; omit to use the cluster default StorageClass
     initChownData: true # optional; defaults to false
+  # The QNAP SSH key has to be exactly 0600 and owned by the runtime uid, but a
+  # Secret volume mounts 0400/0444 owned by root — `ssh` refuses anything group-
+  # or world-readable, so it cannot read the mount directly. This copies it into
+  # an emptyDir with strict permissions and correct ownership. The raw secret is
+  # mounted only here, never in the main container.
+  initContainers:
+    - name: qnap-key-perms
+      image: ghcr.io/blbecker/hermes-agent:0.0.32 # keep in sync with spec.hermes.image
+      command:
+        - /bin/sh
+        - -c
+        - |
+          set -eu
+          cp /secrets/qnap/id_ed25519 /run/qnap-key/id_ed25519
+          chmod 0600 /run/qnap-key/id_ed25519
+          cp /secrets/qnap/known_hosts /run/qnap-key/known_hosts
+          chmod 0644 /run/qnap-key/known_hosts
+      resources: # a 2-file copy; keeps its reservation off the cluster's CPU budget
+        requests:
+          cpu: 5m
+          memory: 16Mi
+        limits:
+          cpu: 100m
+          memory: 64Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+      volumeMounts:
+        - name: qnap-ssh
+          mountPath: /secrets/qnap
+          readOnly: true
+        - name: qnap-key
+          mountPath: /run/qnap-key
   extraVolumes: # bulk media on the QNAP array + a node-local cache. Declared here rather than
     - name: nas # injected by admission: a MutatingPolicy only runs on CREATE/UPDATE, so it could
       persistentVolumeClaim: # not reach the existing StatefulSet without an annotate.
         claimName: hermes-agent-nas
-    # - name: cache # recreatable package caches (npm + XDG), ~2.4 GB of the 3.1 GB home walk.
-    #   emptyDir: {} # Deliberately node-local: losing it costs a re-download, not data. Paths are
-                   # set by npm_config_cache / XDG_CACHE_HOME in the config ConfigMap.
-  extraVolumeMounts: # both mounted OUTSIDE $HERMES_HOME on purpose: `hermes backup` walks the
+    - name: qnap-ssh # SOPS-managed key to the array; only the init container sees this mount
+      secret:
+        secretName: qnap-ssh-key
+        defaultMode: 0444
+    - name: qnap-key # the 0600 working copy; memory-backed, so it never lands in a backup archive
+      emptyDir:
+        sizeLimit: 1Mi
+  extraVolumeMounts: # all mounted OUTSIDE $HERMES_HOME on purpose: `hermes backup` walks the
     - name: nas       # home with no device-boundary check, so a mount beneath /opt/data would be
       mountPath: /nas # archived into every nightly backup.
-    # - name: cache
-    #   mountPath: /cache
+    - name: qnap-key
+      mountPath: /run/qnap-key
