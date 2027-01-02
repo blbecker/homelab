@@ -83,7 +83,7 @@ spec:
       additionalVolumes:
         - name: crowdsec-bouncer-key
           secret:
-            secretName: crowdsec-bouncer-key
+            secretName: crowdsec-lapi-bouncer-key
             # Optional on purpose: the mirror is created by Reflector from the
             # secret in the crowdsec namespace. If Traefik rolls before that
             # mirror lands, a required mount would leave the single-replica
