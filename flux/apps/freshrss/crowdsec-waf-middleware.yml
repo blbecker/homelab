@@ -33,6 +33,13 @@ spec:
       # IP is in CF-Connecting-IP. Requests from outside the pod network (LAN ->
       # MetalLB) are judged on their socket address instead, which also stops a LAN
       # client from spoofing the header to dodge a ban.
+      # Home egress IP — http://home.tartarus.us, kept current by the
+      # cloudflare-ddns deployment. Trusted clients bypass the bouncer's decision
+      # checks and AppSec inspection entirely, so a false positive can never lock
+      # the house out of its own services. If the ISP lease changes, update the
+      # address here (it appears in all four copies of this Middleware).
+      clientTrustedIps:
+        - 24.41.146.17
       forwardedHeadersCustomName: CF-Connecting-IP
       forwardedHeadersTrustedIps:
         - 10.42.0.0/16
