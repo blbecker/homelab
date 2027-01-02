@@ -31,7 +31,7 @@ spec:
 
     image:
       repository: crowdsecurity/crowdsec
-      tag: v1.8.2
+      tag: v1.8.3
 
     # Local API: decisions database + the AppSec rules' verdict store. Both PVCs
     # are block storage on Longhorn, not NFS: this is a bbolt database and the
