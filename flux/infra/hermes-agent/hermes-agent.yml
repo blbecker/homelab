@@ -180,8 +180,8 @@ spec:
   # mounted only here, never in the main container.
   initContainers:
     - name: qnap-key-perms
-      image: ghcr.io/blbecker/hermes-agent:0.0.32 # keep in sync with spec.hermes.image
-      command:
+      image: busybox:1.38 # already used elsewhere in the repo; pinned rather than tracking
+      command:            # the agent tag, which Renovate would not bump for us.
         - /bin/sh
         - -c
         - |
