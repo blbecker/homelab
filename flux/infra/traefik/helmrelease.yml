@@ -84,13 +84,16 @@ spec:
         - name: crowdsec-bouncer-key
           secret:
             secretName: crowdsec-lapi-bouncer-key
+            # 0444, not 0400: secret volume files are root-owned, and Traefik runs
+            # as uid 65532 with no fsGroup, so a 0400 key is unreadable and the
+            # plugin refuses to build (which drops the routes using it).
             # Optional on purpose: the mirror is created by Reflector from the
             # secret in the crowdsec namespace. If Traefik rolls before that
             # mirror lands, a required mount would leave the single-replica
             # ingress pod in CreateContainerConfigError — i.e. no ingress at all.
             # Missing key only breaks the routes that reference the WAF.
             optional: true
-            defaultMode: 0400
+            defaultMode: 0444
             items:
               - key: BOUNCER_KEY_traefik
                 path: bouncer-key
