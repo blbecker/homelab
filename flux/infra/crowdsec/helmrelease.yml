@@ -94,10 +94,31 @@ spec:
       acquisitions:
         - source: appsec
           listen_addr: 0.0.0.0:7422
+          # The hub config plus a local overlay (below). Overlays layer on top of
+          # an existing config, so the rule sets are not restated here.
           appsec_configs:
             - crowdsecurity/appsec-default
+            - custom/home-trusted
           labels:
             type: appsec
+
+      # The home connection is inspected like any other client, but its matches
+      # are never enforced: no in-band block, no alert, therefore no ban decision
+      # from the appsec-vpatch scenario either. Rules still evaluate, and the
+      # AppSec log still shows what matched.
+      #
+      # This is deliberately NOT a centralized allowlist and NOT the bouncer's
+      # clientTrustedIps: both make the request bypass AppSec entirely, which
+      # would leave the house uninspected.
+      configs:
+        home-trusted.yaml: |
+          name: custom/home-trusted
+          on_match:
+            - filter: req.RemoteAddr == "24.41.146.17"
+              apply:
+                - CancelEvent()
+                - CancelAlert()
+                - SetRemediation("allow")
       env:
         # virtual-patching: virtual patches for currently exploited CVEs.
         # generic-rules: generic attack detection (SQLi/XSS/LFI/...) for

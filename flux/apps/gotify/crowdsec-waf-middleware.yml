@@ -21,14 +21,6 @@ spec:
       crowdsecAppsecFailureBlock: true
       crowdsecAppsecUnreachableBlock: false
       crowdsecAppsecBodyLimit: 10485760
-      # Home egress IP — http://home.tartarus.us, kept current by the
-      # cloudflare-ddns deployment. Trusted clients bypass every bouncer and
-      # AppSec check, so a false positive can never lock the house out of its
-      # own services (and an existing ban stops applying on the next reload).
-      # If the ISP lease changes the address, update it here — it appears in
-      # all four copies of this Middleware.
-      clientTrustedIps:
-        - 24.41.146.17
       forwardedHeadersCustomName: CF-Connecting-IP
       forwardedHeadersTrustedIps:
         - 10.42.0.0/16
