@@ -5,6 +5,8 @@ resources:
   - ./deployment.yaml
   - ./dnsendpoint.yaml
   - ./service.yaml
+  - ./crowdsec-waf-middleware.yml
+  - ./ntfy-tunnel-route.yml
 configMapGenerator:
   - name: ntfy-configmap
     files:

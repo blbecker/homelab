@@ -6,6 +6,8 @@ resources:
   - ./deployment.yml
   - ./dnsendpoint.yml
   - ./service.yml
+  - ./crowdsec-waf-middleware.yml
+  - ./dawarich-tunnel-route.yml
 
 # Non-secret runtime configuration: `envs` renders one ConfigMap key per
 # KEY=VALUE line in files/dawarich.env, consumed by the Deployment via envFrom.
