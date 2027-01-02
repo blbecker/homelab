@@ -1,0 +1,33 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: freshrss-tunnel-route
+  namespace: freshrss
+  annotations:
+    # DNS for this host already exists as a DNSEndpoint CNAME to the Cloudflare
+    # tunnel. external-dns watches HTTPRoutes on this Gateway, so without opting
+    # this route out it would publish an A record for the same name pointing at
+    # the LAN address and cut the public path over to 192.168.40.84.
+    # Any controller value other than "dns-controller" makes external-dns skip it.
+    external-dns.alpha.kubernetes.io/controller: internal-only
+spec:
+  parentRefs:
+    - name: main-gateway
+      namespace: traefik
+      # Tunnel traffic reaches Traefik as plain HTTP (TLS terminates at the
+      # Cloudflare edge), so this route binds to the `web` listener.
+      sectionName: web
+
+  hostnames:
+    - freshrss.tartarus.us
+
+  rules:
+    - filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: crowdsec-waf
+      backendRefs:
+        - name: freshrss
+          port: 80

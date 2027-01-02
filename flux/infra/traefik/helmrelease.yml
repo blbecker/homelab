@@ -64,6 +64,66 @@ spec:
             # kube-prometheus-stack's default serviceMonitorSelector (release name)
             release: prometheus-operator
 
+    # --- CrowdSec WAF ------------------------------------------------------
+    # The plugin runs in-process inside Traefik; enforcement is a Traefik
+    # Middleware (traefik.io/v1alpha1), one per namespace that uses it, so the
+    # request never leaves the proxy and there is no extra hop.
+    # abortOnPluginFailure stays false: if the module cannot be fetched, Traefik
+    # keeps serving and only the routes that reference the middleware fail.
+    experimental:
+      plugins:
+        crowdsec:
+          moduleName: github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin
+          version: v1.8.5
+
+    # The bouncer API key never goes into git in the Middleware CRD; it is
+    # mounted as a file from the SOPS secret (Reflector mirrors it from the
+    # crowdsec namespace into this one) and read via crowdsecLapiKeyFile.
+    deployment:
+      additionalVolumes:
+        - name: crowdsec-bouncer-key
+          secret:
+            secretName: crowdsec-bouncer-key
+            # Optional on purpose: the mirror is created by Reflector from the
+            # secret in the crowdsec namespace. If Traefik rolls before that
+            # mirror lands, a required mount would leave the single-replica
+            # ingress pod in CreateContainerConfigError — i.e. no ingress at all.
+            # Missing key only breaks the routes that reference the WAF.
+            optional: true
+            defaultMode: 0400
+            items:
+              - key: BOUNCER_KEY_traefik
+                path: bouncer-key
+    additionalVolumeMounts:
+      - name: crowdsec-bouncer-key
+        mountPath: /etc/crowdsec-bouncer
+        readOnly: true
+
+    # Trust only the pod network for forwarded headers. cloudflared pods live in
+    # 10.42.0.0/16, so a tunneled request gets its real client IP (and scheme)
+    # from CF-Connecting-IP / X-Forwarded-For; a request arriving straight at
+    # MetalLB is not from a trusted peer, so Traefik uses the socket address and
+    # ignores whatever forwarding headers the client sent.
+    # The trade-off: any pod in the cluster may assert those headers. Fixed
+    # cloudflared pod IPs would be tighter but rot on every reschedule.
+    ports:
+      web:
+        forwardedHeaders:
+          trustedIPs:
+            - 10.42.0.0/16
+      websecure:
+        forwardedHeaders:
+          trustedIPs:
+            - 10.42.0.0/16
+
     service:
       annotations:
         metallb.io/loadBalancerIPs: 192.168.40.84
+      # Local, not the default Cluster: with Cluster, kube-proxy source-NATs
+      # traffic that arrives on the LoadBalancer to the flannel bridge address,
+      # so Traefik only ever saw 10.42.x.y as the client (verified: 24h of access
+      # logs contained no 192.168.10.x source at all). Local preserves the real
+      # LAN client IP, which is what the WAF keys bans on.
+      spec:
+        type: LoadBalancer
+        externalTrafficPolicy: Local
